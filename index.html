@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metas de Vida</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="theme-color" content="#0b0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Metas de Vida">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#141a2e;--card:#1e2742;--ink:#f3f0e6;--mut:#9aa6c8;--ouro:#f7c948}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b0f1c;font-family:Nunito,sans-serif;color:var(--ink);display:flex;justify-content:center;min-height:100vh}
+  .app{width:100%;max-width:420px;min-height:100vh;background:var(--bg);position:relative;overflow:hidden}
+  header{padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  h1{font-family:Silkscreen;font-size:18px;letter-spacing:1px}
+  .quem{font-size:12px;color:var(--mut)}
+  .nivel{font-family:Silkscreen;font-size:11px;background:var(--card);padding:6px 9px;border-radius:8px;color:var(--ouro);white-space:nowrap}
+  .tela{display:none;padding:0 16px 90px}.tela.on{display:block}
+  .cena{position:relative;height:290px;border-radius:16px;overflow:hidden;background:linear-gradient(#6fa8dc,#a7d3f2 62%,#7cc36a 62%,#5aa84e);margin-bottom:10px}
+  .cena svg{position:absolute;inset:0;width:100%;height:100%}
+  .selo{position:absolute;top:10px;font-family:Silkscreen;font-size:10px;background:#0009;padding:5px 8px;border-radius:6px}
+  .estagio{transition:opacity .6s, transform .6s cubic-bezier(.3,1.6,.5,1)}
+  .estagio.off{opacity:0;transform:translateY(25px)}
+  .attrs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+  .attr{background:var(--card);border-radius:10px;padding:7px 9px}
+  .attr b{font-family:Silkscreen;font-size:10px;display:block;margin-bottom:4px}
+  .barra{height:7px;background:#0006;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;width:0;transition:width .6s}
+  .equil{background:linear-gradient(135deg,#2a3a5e,#3a2a4e);border:1px solid #ffffff22;border-radius:12px;padding:10px 12px;margin-bottom:6px}
+  .equil b{font-family:Silkscreen;font-size:11px}
+  .equil p{font-size:11px;color:var(--mut);margin:3px 0 6px}
+  h2{font-family:Silkscreen;font-size:13px;margin:14px 0 8px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+  .missao{background:var(--card);border-radius:14px;padding:12px;margin-bottom:9px;cursor:pointer;border:2px solid transparent;display:flex;gap:12px;align-items:center}
+  .missao:hover{border-color:#ffffff22}
+  .ic{font-size:26px;width:42px;height:42px;display:grid;place-items:center;background:#0004;border-radius:10px;flex:none}
+  .t{font-weight:800}.s{font-size:12px;color:var(--mut)}
+  .prog{height:6px;background:#0006;border-radius:3px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ouro);transition:width .5s}
+  .quest{background:var(--card);border-radius:12px;padding:11px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .tag{font-family:Silkscreen;font-size:9px;padding:3px 6px;border-radius:5px;color:#111}
+  .btn{font-family:Silkscreen;font-size:10px;border:0;border-radius:8px;padding:8px 10px;cursor:pointer;background:var(--ouro);color:#222;white-space:nowrap}
+  .btn:disabled{background:#3a4566;color:#8090b0;cursor:default}
+  .btn.sec{background:#2c3760;color:var(--ink)}.btn.perigo{background:#5a2a3a;color:#ffd6dc}
+  .lapis{background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:4px}
+  .chefe{background:linear-gradient(135deg,#3b2a5e,#5a2a3a);border:2px solid var(--ouro);border-radius:14px;padding:14px;margin-top:12px;text-align:center}
+  .chefe .tt{font-family:Silkscreen;font-size:13px;margin-bottom:6px}.chefe p{font-size:12px;color:#e8d9ff;margin-bottom:10px}
+  .voltar{background:none;border:0;color:var(--mut);font-family:Silkscreen;font-size:11px;cursor:pointer;margin:4px 0 8px}
+  nav{position:fixed;bottom:0;width:100%;max-width:420px;display:flex;background:#0e1324;border-top:1px solid #ffffff14}
+  nav button{flex:1;background:none;border:0;color:var(--mut);font-family:Silkscreen;font-size:10px;padding:9px 0 13px;cursor:pointer}
+  nav button span{display:block;font-size:19px;margin-bottom:2px}
+  .toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-90px);background:var(--ouro);color:#222;font-family:Silkscreen;font-size:11px;padding:10px 14px;border-radius:10px;transition:transform .4s;z-index:30;text-align:center}
+  .toast.on{transform:translate(-50%,0)}
+  .confete{position:fixed;width:8px;height:8px;top:-10px;z-index:25;pointer-events:none;animation:cai 1.4s ease-in forwards}
+  @keyframes cai{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+  .pulo{animation:pulo .5s}@keyframes pulo{40%{transform:translateY(-14px)}}
+  /* formulários */
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .modal.on{display:flex}
+  .folha{background:var(--bg);width:100%;max-width:420px;border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:90vh;overflow:auto}
+  .folha h3{font-family:Silkscreen;font-size:14px;margin-bottom:12px}
+  label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;background:var(--card);border:1px solid #ffffff22;color:var(--ink);border-radius:9px;padding:10px;font:inherit;font-size:14px}
+  .linha{display:flex;gap:8px}.linha>*{flex:1}
+  .acoes{display:flex;gap:8px;margin-top:16px}.acoes .btn{flex:1;padding:11px}
+  .gen{display:flex;gap:8px}.gen button{flex:1;padding:12px;border-radius:10px;border:2px solid #ffffff22;background:var(--card);color:var(--ink);font-family:Silkscreen;font-size:11px;cursor:pointer}
+  .gen button.on{border-color:var(--ouro);color:var(--ouro)}
+  .boas{padding:30px 18px}.boas h2{color:var(--ink);font-size:16px;justify-content:center;margin:6px 0 14px}
+  .aviso-box{background:var(--card);border:2px solid var(--ouro);border-radius:14px;padding:16px;margin-top:16px}
+  .aviso-box p{font-size:14px;line-height:1.5;margin-bottom:10px}.aviso-box p:last-child{margin-bottom:0}
+  .cena{transition:background .6s}.cena.nublado{background:linear-gradient(#7d8796,#a3acb8 62%,#6f8f66 62%,#5e7d55)}
+  .motivo{font-size:12px;color:var(--mut);text-align:center;margin:-4px 0 10px;min-height:16px}
+  .rank-letra{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;font-family:Silkscreen;font-size:17px;color:#111;flex:none}
+  .rank-letra.mini{width:30px;height:30px;font-size:11px}
+  .rank-linha{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px;opacity:.5}
+  .rank-linha.ok{opacity:1}
+  .desafio{background:linear-gradient(135deg,#3a1d4e,#1d2a4e);border-color:#ff3df255}
+  .areas-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .areas-pick button{background:var(--card);border:2px solid #ffffff22;border-radius:10px;color:var(--ink);padding:7px 2px;font-family:Silkscreen;font-size:8px;cursor:pointer}
+  .areas-pick button span{display:block;font-size:20px;margin-bottom:2px}
+  .areas-pick button.on{border-color:var(--cor);background:#0005;color:var(--cor)}
+  .alerta{background:#3a2a1e;border:1px solid var(--ouro);border-radius:10px;padding:9px 11px;font-size:12px;margin-top:12px;color:#ffe9b0}
+  .sonho{background:#1a1f2e;border-radius:12px;padding:11px;margin-bottom:8px;display:flex;gap:10px;align-items:center;opacity:.6;filter:grayscale(1)}
+  /* modos de dificuldade */
+  .modos{display:grid;gap:6px}
+  .modo-op{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:2px solid #ffffff22;border-radius:10px;padding:8px 10px;color:var(--ink);cursor:pointer;font:inherit}
+  .modo-op b{font-family:Silkscreen;font-size:11px;display:block;margin-bottom:2px}.modo-op small{font-size:11px;color:var(--mut)}
+  .modo-op.on{border-color:var(--cor);background:#0005}.modo-op:disabled{opacity:.35;cursor:not-allowed}
+  .rec{font-family:Silkscreen;font-size:8px;background:var(--ouro);color:#222;padding:3px 5px;border-radius:4px;white-space:nowrap}
+  /* escolha do modo e do nível na entrada */
+  .modo-grande{padding:14px 12px}.modo-grande small{font-size:12.5px;line-height:1.4}.modo-grande b{font-size:13px}
+  .mo-ic{font-size:30px;flex:none}
+  .nv-det{background:#0004;border:2px solid var(--cor);border-top:0;border-radius:0 0 10px 10px;margin:-8px 0 2px;padding:12px 10px 10px;font-size:13px;line-height:1.45}
+  .nv-det p{margin:3px 0}.nv-det .btn{width:100%;margin-top:10px;padding:11px}
+  /* ficha, cicatrizes e desistência */
+  .ficha-btn{border:0;cursor:pointer;font-family:Silkscreen}
+  #boneco{cursor:pointer}
+  .avatar-grande{display:flex;justify-content:center;align-items:flex-end;background:linear-gradient(#a7d3f2 68%,#7cc36a 68%);border-radius:14px;padding:8px 0 4px;margin:8px 0}
+  .avatar-grande svg{width:130px;height:auto;display:block}
+  .avatar-grande.mini{margin:0;padding:4px 8px;flex:none}.avatar-grande.mini svg{width:78px}
+  .desistir-grid{display:flex;gap:10px;align-items:stretch;margin:10px 0}
+  .perda{background:#3a1d24;border:1px solid #ff6b5a66;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4}
+  .perda+.perda{margin-top:8px}
+  .cic-item{cursor:pointer;border:2px solid transparent}.cic-item.sel{border-color:var(--ouro)}
+  @keyframes pisca{50%{opacity:.15}}
+  .cicatriz.nova{animation:pisca .5s 8}.anel{animation:pisca .7s infinite}
+  /* metas do jogo */
+  .placa{display:inline-flex;align-items:center;gap:4px;background:#6b4a2b;border:2px solid #3e2a17;color:#ffe9b0;font-family:Silkscreen;font-size:9px;padding:2px 6px;border-radius:4px;margin-bottom:5px;max-width:100%}
+  .placa .lapis{font-size:11px;padding:0 0 0 2px}
+  /* acontecimentos */
+  .escolha{display:flex;gap:8px}.escolha button{flex:1;padding:12px;border-radius:10px;border:2px solid #ffffff22;background:var(--card);color:var(--ink);font-family:Silkscreen;font-size:11px;cursor:pointer}
+  .escolha button.on{border-color:#4fd18b;color:#4fd18b}.escolha button.on[data-t="ruim"]{border-color:#ff6b5a;color:#ff6b5a}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button.on{background:var(--ouro);color:#222}.chips button{background:#2c3760;border:0;color:var(--ink);border-radius:20px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .ponto{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:5px 10px;margin-bottom:5px;font-size:13px}
+  .ponto span{flex:1}.ponto b{width:36px;text-align:center;font-family:Silkscreen;font-size:12px}
+  .ponto button{width:30px;height:30px;border-radius:8px;border:0;background:#2c3760;color:var(--ink);font-size:16px;cursor:pointer}
+  .efeito{display:inline-block;font-family:Silkscreen;font-size:9px;padding:3px 6px;border-radius:5px;margin:5px 4px 0 0}
+  /* tutorial guiado */
+  #tour{position:fixed;inset:0;z-index:40;display:none}#tour.on{display:block}
+  #tour-luz{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px #000c;border:2px solid var(--ouro);transition:all .35s;pointer-events:none}
+  #tour-balao{position:fixed;left:50%;transform:translateX(-50%);width:min(390px,calc(100vw - 24px));background:var(--card);border:2px solid var(--ouro);border-radius:14px;padding:14px;transition:top .35s}
+  #tour-balao h4{font-family:Silkscreen;font-size:12px;color:var(--ouro);margin-bottom:6px}
+  #tour-balao p{font-size:13px;line-height:1.45}
+  #tour-balao .pe{display:flex;align-items:center;gap:6px;margin-top:12px}#tour-balao .pe span{flex:1;font-size:11px;color:var(--mut)}
+  .nota{font-size:11px;color:var(--mut);text-align:center;margin-top:16px}
+  .nota a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TELA: AVISO (antes de tudo) -->
+  <section class="tela boas" id="t-aviso">
+    <div style="text-align:center;font-size:54px;margin-top:10px">⚠️</div>
+    <h1 style="text-align:center;margin-top:8px">ANTES DE ABRIR</h1>
+    <div class="aviso-box">
+      <p><b>Cuidado:</b> este aplicativo é uma forma de você <b>controlar a sua vida</b>.</p>
+      <p>Ele serve para você <b>visualizar como a sua vida está hoje</b> e enxergar o que precisa melhorar: corpo, mente, dinheiro, estudos, felicidade e fé.</p>
+      <p>⚠️ <b>As metas principais não podem ser alteradas</b> depois de criadas. Então coloque com sabedoria. Se desistir de uma, ela vai para a <b>Lixeira dos Sonhos</b> e fica lá para sempre.</p>
+      <p>Aqui a regra é uma só: <b>você sempre vai buscar melhorar a sua vida</b>, um passo de cada vez.</p>
+    </div>
+    <div class="acoes"><button class="btn" id="a-ok">ENTENDI, QUERO MELHORAR</button></div>
+  </section>
+
+  <!-- TELA: PERFIL (primeira vez) -->
+  <section class="tela boas" id="t-perfil">
+    <h1 style="text-align:center">METAS DE VIDA</h1>
+    <h2>CRIE SEU PERSONAGEM</h2>
+    <label>Seu nome</label><input id="p-nome" placeholder="Ex.: Maria">
+    <label>Nome do personagem</label><input id="p-perso" placeholder="Ex.: Guerreira">
+    <label>Idade</label><input id="p-idade" type="number" min="1" max="120" placeholder="Ex.: 25">
+    <label>Personagem</label>
+    <div class="gen"><button data-g="m" class="on">♂ MASCULINO</button><button data-g="f">♀ FEMININO</button></div>
+    <p class="nota" style="text-align:left">O boneco é padrão. Ele muda conforme você cumpre as metas.</p>
+    <div class="acoes"><button class="btn" id="p-salvar">COMEÇAR A JORNADA</button></div>
+  </section>
+
+  <!-- TELA: INÍCIO -->
+  <section class="tela" id="t-inicio">
+    <header style="padding:14px 0 8px"><div><h1 id="h-perso">VOID</h1><div class="quem" id="h-quem"></div></div><div style="display:flex;gap:6px;align-items:center"><button class="nivel ficha-btn" id="abrir-ficha" title="Ficha do personagem">📜 FICHA</button><div class="nivel" id="nivel">NÍVEL 1</div></div></header>
+    <div class="cena">
+      <div class="selo" style="left:10px" id="humor">😐 NORMAL</div>
+      <div class="selo" style="right:10px" id="morada">🏚️ CASA VELHA</div>
+      <div class="selo" style="right:10px;top:auto;bottom:10px;display:none" id="ajuda"></div>
+      <svg viewBox="0 0 400 290" shape-rendering="crispEdges">
+        <g id="nuvem" opacity="0" transform="translate(62,40)"><rect x="10" y="10" width="70" height="20" fill="#5c6577"/><rect x="25" y="0" width="35" height="14" fill="#5c6577"/>
+          <g fill="#5ab0ff"><rect x="20" y="36" width="3" height="9"/><rect x="40" y="42" width="3" height="9"/><rect x="60" y="36" width="3" height="9"/><rect x="30" y="54" width="3" height="9"/><rect x="52" y="56" width="3" height="9"/></g></g>
+        <!-- vila: casinhas e pessoas que o seu sucesso ajuda (desenhada pelo script) -->
+        <g id="vila"></g>
+        <!-- ESTÁGIO 1: casa velha -->
+        <g id="m-velha" class="estagio" transform="translate(230,120)">
+          <polygon points="0,45 60,5 125,45" fill="#7a5a3a"/>
+          <rect x="70" y="0" width="14" height="22" fill="#6b5a4a"/>
+          <rect x="8" y="45" width="110" height="80" fill="#a08a6a"/>
+          <rect x="20" y="60" width="26" height="22" fill="#3a3a3a"/><line x1="20" y1="60" x2="46" y2="82" stroke="#a08a6a" stroke-width="3"/>
+          <rect x="70" y="78" width="26" height="47" fill="#5b3a22"/>
+          <rect x="30" y="100" width="18" height="6" fill="#8a7454"/><rect x="95" y="52" width="14" height="5" fill="#8a7454"/>
+        </g>
+        <!-- ESTÁGIO 2: casa maior -->
+        <g id="m-casa" class="estagio off" transform="translate(205,85)">
+          <polygon points="-5,60 85,0 175,60" fill="#c0392b"/>
+          <rect x="5" y="60" width="160" height="100" fill="#f1e3c8"/>
+          <rect x="20" y="78" width="30" height="28" fill="#7ec8e3" stroke="#fff" stroke-width="3"/>
+          <rect x="120" y="78" width="30" height="28" fill="#7ec8e3" stroke="#fff" stroke-width="3"/>
+          <rect x="70" y="100" width="32" height="60" fill="#8b5a2b"/><rect x="96" y="128" width="4" height="4" fill="#f7c948"/>
+          <rect x="5" y="155" width="160" height="5" fill="#d9c7a6"/>
+        </g>
+        <!-- ESTÁGIO 3: castelo -->
+        <g id="m-castelo" class="estagio off" transform="translate(200,40)">
+          <rect x="0" y="110" width="180" height="95" fill="#c9c2b2"/>
+          <g fill="#c9c2b2"><rect x="0" y="98" width="20" height="14"/><rect x="40" y="98" width="20" height="14"/><rect x="80" y="98" width="20" height="14"/><rect x="120" y="98" width="20" height="14"/><rect x="160" y="98" width="20" height="14"/></g>
+          <rect x="65" y="30" width="50" height="82" fill="#ddd6c6"/>
+          <g fill="#ddd6c6"><rect x="62" y="18" width="14" height="14"/><rect x="83" y="18" width="14" height="14"/><rect x="104" y="18" width="14" height="14"/></g>
+          <rect x="83" y="55" width="14" height="22" fill="#2b3350"/>
+          <rect x="72" y="150" width="36" height="55" fill="#5b3a22"/>
+          <rect x="89" y="-16" width="3" height="36" fill="#444"/><rect x="92" y="-16" width="26" height="15" fill="#f7c948"/>
+        </g>
+        <!-- lixeira dos sonhos: aparece quando há sonhos desistidos -->
+        <g id="lixo" opacity="0" transform="translate(178,236)"><rect x="0" y="6" width="18" height="24" fill="#6c7488"/><rect x="-2" y="2" width="22" height="5" fill="#8a94a6"/><rect x="6" y="-1" width="6" height="3" fill="#8a94a6"/><rect x="4" y="11" width="2" height="15" fill="#4a5163"/><rect x="12" y="11" width="2" height="15" fill="#4a5163"/>
+          <text id="lixo-n" x="9" y="-5" text-anchor="middle" font-family="Silkscreen" font-size="11" fill="#fff" stroke="#0008" stroke-width="2" paint-order="stroke">0</text></g>
+        <!-- boneco padrão -->
+        <g id="boneco" transform="translate(55,82)">
+          <ellipse cx="45" cy="186" rx="38" ry="7" fill="#0003"/>
+          <rect x="28" y="140" width="14" height="44" fill="#2e3a66"/><rect x="48" y="140" width="14" height="44" fill="#2e3a66"/>
+          <rect id="b-corpo" x="22" y="80" width="46" height="62" fill="#3d7bd9"/>
+          <rect id="b-saia" x="18" y="128" width="54" height="18" fill="#3d7bd9" opacity="0"/>
+          <rect id="b-braco-e" x="10" y="84" width="12" height="46" fill="#e0a77c"/>
+          <rect id="b-braco-d" x="68" y="84" width="12" height="46" fill="#e0a77c"/>
+          <rect x="24" y="36" width="42" height="42" fill="#e0a77c"/>
+          <rect id="b-cabelo" x="22" y="30" width="46" height="14" fill="#3a2516"/>
+          <g id="b-cabelo-f" opacity="0"><rect x="16" y="32" width="10" height="56" fill="#3a2516"/><rect x="64" y="32" width="10" height="56" fill="#3a2516"/></g>
+          <rect x="33" y="52" width="6" height="6" fill="#222"/><rect x="51" y="52" width="6" height="6" fill="#222"/>
+          <path id="b-boca" d="M36 66 H54" stroke="#7a2e2e" stroke-width="4" fill="none"/>
+          <g id="b-bochechas" opacity="0"><rect x="27" y="60" width="7" height="4" fill="#ff8fa3"/><rect x="56" y="60" width="7" height="4" fill="#ff8fa3"/></g>
+          <g id="b-maca" opacity="0" transform="translate(98,132)"><rect x="2" y="4" width="16" height="14" fill="#e74c3c"/><rect x="9" y="0" width="2" height="5" fill="#6b4226"/><rect x="11" y="1" width="5" height="3" fill="#2ecc71"/></g>
+          <rect id="b-lagrima" x="33" y="59" width="4" height="9" fill="#5ab0ff" opacity="0"/>
+          <g id="b-cicatrizes"></g><!-- uma marca por sonho desistido, desenhada pelo script -->
+          <g id="b-oculos" opacity="0"><rect x="30" y="49" width="12" height="11" fill="none" stroke="#222" stroke-width="2"/><rect x="48" y="49" width="12" height="11" fill="none" stroke="#222" stroke-width="2"/><rect x="42" y="53" width="6" height="2" fill="#222"/></g>
+          <g id="b-livro" opacity="0" transform="translate(-44,150)"><rect width="30" height="34" fill="#c0392b"/><rect x="4" width="3" height="34" fill="#8e2a20"/><rect x="10" y="8" width="16" height="3" fill="#f3d28a"/></g>
+          <g id="b-pilha" opacity="0" transform="translate(-48,126)"><rect width="36" height="10" fill="#2e86c1"/><rect x="3" y="-10" width="30" height="10" fill="#27ae60"/></g>
+          <g id="b-cofre" opacity="0" transform="translate(92,160)"><rect width="30" height="22" rx="6" fill="#f08fb0"/><rect x="11" y="-3" width="8" height="4" fill="#333"/></g>
+          <g id="b-capelo" opacity="0"><rect x="18" y="22" width="54" height="8" fill="#222"/><rect x="34" y="28" width="22" height="8" fill="#222"/><rect x="66" y="26" width="3" height="16" fill="#f7c948"/></g>
+          <g id="b-flor" opacity="0" transform="translate(-30,168)"><rect x="6" y="0" width="3" height="16" fill="#2e8b57"/><rect x="0" y="-8" width="15" height="10" fill="#ff7eb6"/><rect x="5" y="-5" width="5" height="5" fill="#f7c948"/></g>
+          <ellipse id="b-halo" cx="45" cy="18" rx="22" ry="5" fill="none" stroke="#9be7ff" stroke-width="3" opacity="0"/>
+          <circle id="b-luz" cx="45" cy="110" r="70" fill="#9be7ff" opacity="0"/>
+          <g id="b-coroa" class="estagio off"><polygon points="24,30 24,14 33,22 45,8 57,22 66,14 66,30" fill="#f7c948" stroke="#b8860b" stroke-width="2"/><rect x="42" y="18" width="6" height="6" fill="#e74c3c"/></g>
+        </g>
+      </svg>
+    </div>
+
+    <p class="motivo" id="motivo"></p>
+    <div class="attrs" id="attrs"></div>
+    <div class="equil" id="jogo-vida">
+      <b>⚖️ META DO JOGO DA VIDA</b>
+      <p>Conciliar felicidade e dinheiro: só sobe quando os dois sobem juntos.</p>
+      <div class="barra"><i id="bar-eq" style="background:linear-gradient(90deg,#ffd166,#4fd18b)"></i></div>
+    </div>
+
+    <div class="missao" id="card-tesouro"></div>
+    <div class="missao" id="card-jogo"></div>
+    <h2>MISSÕES PRINCIPAIS <span><button class="btn sec" id="abrir-lixeira" title="Lixeira dos Sonhos">🗑️ 0</button> <button class="btn" id="nova-missao">+ NOVA</button></span></h2>
+    <p class="nota" style="margin:-4px 0 8px;text-align:left">🔒 Metas principais não podem ser alteradas. Coloque com sabedoria.</p>
+    <div id="lista-missoes"></div>
+    <p class="nota"><a href="#" id="ed-perfil">editar perfil</a> · <a href="#" id="zerar">zerar tudo</a> · <a href="#" id="ver-tour">ver tutorial</a><br>Esboço: os dados ficam só neste navegador.</p>
+  </section>
+
+  <!-- TELA: MISSÃO -->
+  <section class="tela" id="t-missao">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <div id="missao-topo"></div>
+    <div id="missao-alvo"></div>
+    <h2>QUESTS SECUNDÁRIAS <button class="btn" id="nova-quest">+ QUEST</button></h2>
+    <div id="lista-quests"></div>
+    <div class="chefe" id="chefe"></div>
+    <button class="btn perigo" id="desistir" style="width:100%;margin-top:14px;padding:11px">🗑️ DESISTIR DESTE SONHO</button>
+  </section>
+
+  <!-- TELA: TESOURO (finanças e patrimônio) -->
+  <section class="tela" id="t-tesouro">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <div class="missao" id="rank-card" style="cursor:default"></div>
+    <div class="equil">
+      <b>🎯 META FINAL</b><p id="meta-txt"></p>
+      <div class="barra"><i id="bar-meta" style="background:#4fd18b"></i></div>
+      <div class="acoes" style="margin-top:10px"><button class="btn sec" id="ed-meta">EDITAR META</button></div>
+    </div>
+    <div class="equil desafio">
+      <b>⚔️ DESAFIO MÁXIMO · R$ 100 MILHÕES</b><p id="desafio-txt"></p>
+      <div class="barra"><i id="bar-desafio" style="background:linear-gradient(90deg,#4fd18b,#f7c948,#ff3df2)"></i></div>
+    </div>
+    <h2>PATRIMÔNIO <button class="btn" id="novo-bem">+ BEM</button></h2>
+    <div id="lista-bens"></div>
+    <h2>RANKS DO TESOURO</h2>
+    <div id="lista-ranks"></div>
+  </section>
+
+  <!-- TELA: LIXEIRA DOS SONHOS (sem volta) -->
+  <section class="tela" id="t-lixeira">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <div style="text-align:center;font-size:44px;margin-top:6px">🗑️</div>
+    <h1 style="text-align:center;margin-top:6px">LIXEIRA DOS SONHOS</h1>
+    <div class="aviso-box" id="lix-aviso">
+      <p>Não é bom ficar revisando memórias e sonhos dos quais você já desistiu.</p>
+      <p>O que está aqui <b>não volta mais</b>. Olhe para frente e cuide das metas que você ainda tem.</p>
+      <div class="acoes"><button class="btn sec" data-voltar>MELHOR NÃO</button><button class="btn perigo" id="lix-ver">ABRIR MESMO ASSIM</button></div>
+    </div>
+    <div id="lista-sonhos" style="display:none;margin-top:14px"></div>
+  </section>
+
+  <!-- TELA: COMO JOGAR (depois do tutorial; sem escolher, não entra na tela principal) -->
+  <section class="tela boas" id="t-modo">
+    <div style="text-align:center;font-size:46px">🎮</div>
+    <h1 style="text-align:center;margin-top:6px">COMO VOCÊ QUER JOGAR?</h1>
+    <p class="nota" style="margin:6px 0 14px">Escolha um modo para começar.</p>
+    <div class="modos">
+      <button type="button" class="modo-op modo-grande" id="mo-jogo" style="--cor:#f7c948"><span class="mo-ic">🎮</span><div style="flex:1"><b>MODO DE JOGO <span class="rec" style="margin-left:4px">RECOMENDADO</span></b><small>O jogo te dá uma meta final para cada área da vida, no nível que você escolher: de muito fácil a impossível.</small></div></button>
+      <button type="button" class="modo-op modo-grande" id="mo-pers" style="--cor:#5ab0ff"><span class="mo-ic">✍️</span><div style="flex:1"><b>MODO PERSONALIZADO</b><small>Você mesmo cria todas as suas metas, sem as metas do jogo. Se mudar de ideia, dá para escolher um nível depois na aba JOGO.</small></div></button>
+    </div>
+  </section>
+
+  <!-- TELA: NÍVEL DO JOGO (só vai para a tela principal depois de escolher) -->
+  <section class="tela boas" id="t-niveis">
+    <button class="voltar" id="nv-voltar">← VOLTAR</button>
+    <h1 style="text-align:center">ESCOLHA O NÍVEL</h1>
+    <p class="nota" id="nv-nota" style="margin:6px 0 12px"></p>
+    <div class="modos" id="nv-lista"></div>
+  </section>
+
+  <!-- TELA: FICHA DO PERSONAGEM (avatar, cicatrizes e a história de cada uma) -->
+  <section class="tela" id="t-ficha">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <h1 id="fi-nome"></h1><p class="s" id="fi-quem" style="margin-top:2px"></p>
+    <div class="avatar-grande" id="fi-avatar"></div>
+    <h2>CICATRIZES <span id="fi-n"></span></h2>
+    <p class="nota" style="margin:-4px 0 8px;text-align:left">Cada sonho abandonado deixou uma marca. Toque numa cicatriz (aqui ou no boneco) para ver a história dela.</p>
+    <div id="fi-lista"></div>
+    <h2>ATRIBUTOS</h2>
+    <div class="attrs" id="fi-attrs"></div>
+  </section>
+
+  <!-- TELA: METAS DO JOGO (uma meta final por área, cada uma com a sua dificuldade) -->
+  <section class="tela" id="t-jogo">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <h1>METAS DO JOGO</h1>
+    <p class="s" style="margin:4px 0 10px">Uma meta final para cada área da vida. Toque num cartão para escolher a dificuldade ou escrever a sua meta. O ✏️ muda o nome da plaquinha.</p>
+    <div class="equil"><b>⏳ PRAZO</b><p id="prazo-txt"></p><div class="chips" id="j-prazo"></div></div>
+    <div id="lista-jogo" style="margin-top:10px"></div>
+  </section>
+
+  <!-- TELA: ACONTECIMENTOS (coisas boas e ruins da vida) -->
+  <section class="tela" id="t-eventos">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <h1>ACONTECIMENTOS</h1>
+    <p class="s" style="margin:4px 0 12px">Aconteceu algo bom ou ruim na sua vida? Registre aqui e diga quantos pontos ganhou ou perdeu em cada área. O personagem sente na hora.</p>
+    <div class="acoes" style="margin-top:0"><button class="btn" data-novo="bom" style="background:#4fd18b">😀 ALGO BOM</button><button class="btn" data-novo="ruim" style="background:#ff6b5a">😞 ALGO RUIM</button></div>
+    <h2>HISTÓRICO</h2>
+    <div id="lista-eventos"></div>
+  </section>
+
+  <nav>
+    <button id="nav-inicio"><span>🏠</span>INÍCIO</button>
+    <button id="nav-nova"><span>➕</span>NOVA</button>
+    <button id="nav-eventos"><span>📝</span>EVENTOS</button>
+    <button id="nav-jogo"><span>🎮</span>JOGO</button>
+    <button id="nav-tesouro"><span>💰</span>TESOURO</button>
+    <button id="nav-perfil"><span>👤</span>PERFIL</button>
+  </nav>
+</div>
+
+<!-- formulário de missão -->
+<div class="modal" id="f-missao"><div class="folha">
+  <h3>NOVA MISSÃO PRINCIPAL</h3>
+  <label>Nome da missão</label><input id="fm-nome" placeholder="Ex.: Comprar meu primeiro carro">
+  <label>Para onde vão os pontos desta meta</label><div class="areas-pick" id="fm-area"></div>
+  <div id="fm-alvo-box" style="display:none"><label>Valor do sonho em R$ (opcional)</label><input id="fm-alvo" inputmode="decimal" placeholder="Ex.: 100.000.000"></div>
+  <label>Ícone (opcional)</label><input id="fm-ic" placeholder="🚗">
+  <label>Chefe final (o objetivo real)</label><input id="fm-chefe" placeholder="Ex.: Carro na garagem">
+  <p class="alerta">🔒 Depois de criada, a meta principal <b>não pode ser alterada</b>. Coloque com sabedoria.</p>
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fm-ok">CRIAR META</button></div>
+</div></div>
+
+<!-- formulário de quest -->
+<div class="modal" id="f-quest"><div class="folha">
+  <h3 id="fq-titulo">NOVA QUEST</h3>
+  <label>Nome da quest</label><input id="fq-nome" placeholder="Ex.: Resolver questões">
+  <label>Para onde vão os pontos</label><div class="areas-pick" id="fq-area"></div>
+  <div class="linha"><div><label>Tipo</label><select id="fq-tipo"><option value="unica">Única (fazer 1 vez)</option><option value="diaria">Diária (todo dia)</option><option value="contagem">Contagem (bater um número)</option></select></div></div>
+  <div class="linha" id="fq-nums"><div id="fq-meta-box"><label>Meta por dia</label><input id="fq-meta" type="number" min="1" value="10"></div>
+  <div><label id="fq-alvo-lbl">Quantos dias</label><input id="fq-alvo" type="number" min="1" value="30"></div>
+  <div><label>Unidade</label><input id="fq-un" placeholder="questões"></div></div>
+  <div class="acoes"><button class="btn perigo" id="fq-apagar">APAGAR</button><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fq-ok">SALVAR</button></div>
+</div></div>
+
+<!-- formulário de bem (patrimônio) -->
+<div class="modal" id="f-bem"><div class="folha">
+  <h3 id="fb-titulo">NOVO BEM</h3>
+  <label>O que é</label><input id="fb-nome" placeholder="Ex.: Comprei uma casa / Dinheiro guardado">
+  <div class="linha"><div><label>Tipo</label><select id="fb-tipo"></select></div><div><label>Valor (R$)</label><input id="fb-valor" inputmode="decimal" placeholder="Ex.: 350.000"></div></div>
+  <div class="acoes"><button class="btn perigo" id="fb-apagar">APAGAR</button><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fb-ok">SALVAR</button></div>
+</div></div>
+
+<!-- formulário da meta final -->
+<div class="modal" id="f-meta"><div class="folha">
+  <h3>META FINAL DE PATRIMÔNIO</h3>
+  <label>Quanto você quer ter (R$)</label><input id="fmeta-valor" inputmode="decimal" placeholder="Ex.: 1.000.000">
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fmeta-ok">SALVAR</button></div>
+</div></div>
+
+<!-- confirmação de desistência: mostra antes o que vai acontecer -->
+<div class="modal" id="f-desistir"><div class="folha">
+  <h3>🗑️ DESISTIR DESTE SONHO?</h3>
+  <div id="fd-sonho"></div>
+  <div class="desistir-grid"><div class="avatar-grande mini" id="fd-avatar"></div><div style="flex:1"><div class="perda" id="fd-perda"></div><div class="perda" id="fd-cic"></div></div></div>
+  <p class="nota" style="text-align:left">O sonho vai para a Lixeira dos Sonhos e não volta mais. Cancelar deixa tudo como está.</p>
+  <div class="acoes"><button class="btn sec" id="fd-cancelar" data-fechar>CANCELAR</button><button class="btn perigo" id="fd-ok">DESISTIR</button></div>
+</div></div>
+
+<!-- resultado da desistência: o avatar com a cicatriz nova -->
+<div class="modal" id="f-resultado"><div class="folha" style="text-align:center">
+  <h3>🩹 UM SONHO FICOU PARA TRÁS</h3>
+  <div class="avatar-grande" id="fr-avatar"></div>
+  <p id="fr-txt" style="font-size:14px;margin:6px 0"></p>
+  <div class="perda" id="fr-pontos" style="text-align:left"></div>
+  <div class="acoes"><button class="btn sec" id="fr-ficha">VER NA FICHA</button><button class="btn" id="fr-ok">OK</button></div>
+</div></div>
+
+<!-- formulário de dificuldade de uma meta do jogo -->
+<div class="modal" id="f-nivel"><div class="folha">
+  <h3 id="fn-titulo"></h3>
+  <p class="s" style="margin:-6px 0 10px">Escolha a dificuldade. Depois só dá para subir, nunca descer.</p>
+  <div class="modos" id="fn-niveis"></div>
+  <label id="fn-propria-lbl"></label><input id="fn-propria">
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fn-ok">SALVAR</button></div>
+</div></div>
+
+<!-- plaquinha de uma meta do jogo -->
+<div class="modal" id="f-placa"><div class="folha">
+  <h3>🪧 PLAQUINHA</h3>
+  <label>Nome desta meta</label><input id="fp-nome" maxlength="30" placeholder="Ex.: Meu corpo de lutador">
+  <p class="nota" style="text-align:left">Deixe vazio para usar o nome da área.</p>
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fp-ok">SALVAR</button></div>
+</div></div>
+
+<!-- formulário de acontecimento -->
+<div class="modal" id="f-evento"><div class="folha">
+  <h3 id="fe-titulo">NOVO ACONTECIMENTO</h3>
+  <div class="escolha" id="fe-tipo"><button type="button" data-t="bom">😀 ALGO BOM</button><button type="button" data-t="ruim">😞 ALGO RUIM</button></div>
+  <label>O que aconteceu</label><input id="fe-nome" placeholder="Ex.: Sofri um acidente de moto">
+  <label>Exemplos rápidos (preenchem os pontos)</label><div class="chips" id="fe-exemplos"></div>
+  <label id="fe-pts-lbl">Pontos que você ganhou</label><div id="fe-pontos"></div>
+  <div class="acoes"><button class="btn perigo" id="fe-apagar">APAGAR</button><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fe-ok">SALVAR</button></div>
+</div></div>
+
+<!-- tutorial guiado: escurece a tela e ilumina uma parte por vez -->
+<div id="tour"><div id="tour-luz"></div><div id="tour-balao"><h4 id="tour-t"></h4><p id="tour-x"></p>
+  <div class="pe"><span id="tour-n"></span><button class="btn sec" id="tour-pular">PULAR</button><button class="btn sec" id="tour-ant">VOLTAR</button><button class="btn" id="tour-prox">PRÓXIMO</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== dados ========== */
+const CHAVE="metas-esboco-v2";
+const AREAS={fis:{nome:"Físico",ic:"💪",cor:"#ff6b5a"},int:{nome:"Intelecto",ic:"📚",cor:"#5ab0ff"},fin:{nome:"Finanças",ic:"💰",cor:"#4fd18b"},fac:{nome:"Faculdade",ic:"🎓",cor:"#c38bff"},fel:{nome:"Felicidade",ic:"😊",cor:"#ffd166"},fe:{nome:"Fé",ic:"🙏",cor:"#9be7ff"},sau:{nome:"Saúde",ic:"🩺",cor:"#ff8fa3"}};
+/* regras de pontuação: ajuste os valores aqui */
+const PONTOS={unica:3,repetida:1,chefe:5,teste:10,desistir:10}; // desistir: valor provisório (03/12), igual a uma meta do jogo cumprida
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dataMenos=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("sv")};
+const hoje=()=>dataMenos(0);
+const diasEntre=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const Q=(titulo,area,tipo,alvo=1,un="",meta=1)=>({id:uid(),titulo,area,tipo,alvo,un,meta,prog:0});
+const M=(ic,titulo,area,chefe,quests)=>({id:uid(),ic,titulo,area,chefe,feita:false,quests});
+const AVISO_VERSAO=2; // subir quando o aviso de abertura mudar: todo mundo vê de novo
+const PADRAO=()=>({aceitou:0,semExemplos:true,jogo:{},testes:{},prazo:null,desistidos:[],eventos:[],perfil:null,criado:hoje(),atividade:[],tesouro:{metaFinal:1e6,bens:[]},xp:Object.fromEntries(Object.keys(AREAS).map(k=>[k,0])),missoes:[]});
+/* modos de dificuldade da vida: cada um tem um teste final por área, escalando aos poucos */
+const MODOS=[{nome:"Muito fácil",cor:"#8be9a8"},{nome:"Fácil",cor:"#4fd18b"},{nome:"Médio",cor:"#5ab0ff"},{nome:"Médio-difícil",cor:"#c38bff"},
+  {nome:"Difícil",cor:"#f7c948"},{nome:"Super difícil",cor:"#ff6b5a"},{nome:"Impossível",cor:"#ff3df2"}];
+const TESTES={ // por modo (na ordem de MODOS), uma ou mais opções; a pessoa troca com o 🔄
+  fin:[2.5e5,5e5,1e6,3e6,1e7,3e7,1e8], // patrimônio (enche sozinho pelo Tesouro)
+  fis:[["Caminhar 30 min, 3 vezes por semana","Alongar todo dia por 1 mês"],["Perder uns quilos e manter o shape","Treinar 3 vezes por semana por 6 meses"],
+    ["Correr 5 km sem parar","Ganhar a faixa azul de jiu-jitsu"],["Ter um corpo shapeado","Correr 10 km e fazer 10 barras"],
+    ["Completar uma meia maratona (21 km)","Ganhar a faixa roxa de jiu-jitsu","Shape definido com 12% de gordura"],
+    ["Terminar a faixa preta de jiu-jitsu","Completar uma maratona (42 km)","Shape de competição"],
+    ["Ultramaratona de 160 km: preparo nível David Goggins","Faixa preta e campeão de jiu-jitsu","Completar um Ironman"]],
+  int:[["Ler 3 livros no ano","Aprender uma habilidade nova"],["Ler 6 livros no ano","Fazer um curso online completo"],["Ler 12 livros no ano","Aprender o básico de inglês"],
+    ["Ler 24 livros no ano e fazer um curso","Passar num concurso público"],["Ler 36 livros no ano e falar inglês","Falar inglês fluente"],
+    ["Ler 52 livros no ano e falar 2 idiomas","Escrever e publicar um livro"],["Ler 100 livros no ano e falar 3 idiomas","Virar referência mundial no que você faz"]],
+  fac:[["Terminar o ensino médio","Fazer um curso livre"],["Fazer um curso técnico","Entrar na faculdade"],["Concluir uma faculdade","Curso técnico e trabalhar na área"],
+    ["Faculdade e especialização","Faculdade e estágio na área"],["Faculdade e mestrado","Duas graduações"],["Doutorado","Mestrado no exterior"],["Doutorado e referência na sua área","Doutorado no exterior"]],
+  fel:[["Ter um hobby que te faz bem","Um dia por semana só para você"],["Viajar 1 vez por ano","Ter amigos de verdade por perto"],["Fazer a viagem dos sonhos","Construir uma família feliz"],
+    ["Morar onde quer, perto de quem ama","Trabalhar com o que gosta"],["Uma viagem internacional por ano","Casa própria com quem você ama"],
+    ["Conhecer 10 países","Morar um tempo fora do país"],["Viver do que ama, com tempo livre","Conhecer 30 países"]],
+  fe:[["Agradecer todo dia por 1 mês","Ir a um culto ou missa por mês"],["Orar ou meditar todo dia por 3 meses","Ler um livro de fé"],["Participar da sua comunidade de fé","Fazer um retiro espiritual"],
+    ["Ler o seu livro sagrado inteiro","Servir na sua comunidade por 6 meses"],["Ajudar o próximo todo mês por 1 ano","Fazer um trabalho voluntário ou missão"],
+    ["Ser referência de fé na família","Liderar um grupo na sua comunidade"],["Servir os outros a vida inteira","Criar um projeto que ajuda milhares de pessoas"]],
+  sau:[["Dormir 7 horas por noite","Beber 2 litros de água por dia"],["Fazer um check-up completo","Largar o cigarro ou o refrigerante"],["Check-up anual com tudo em dia","Dentista 2 vezes por ano"],
+    ["Comer bem e exames em dia","3 meses sem açúcar"],["1 ano sem açúcar e sem álcool","Pressão, colesterol e glicose perfeitos"],["Exames de atleta","5 anos sem álcool"],["Corpo de 20 anos aos 60","Chegar aos 90 com saúde"]]};
+const recomendado=idade=>!(idade>0)?null:idade<=25?4:idade<=35?3:idade<=45?2:idade<=55?1:0; // mais novo = mais tempo = modo mais difícil
+const METAS_EXEMPLO=["Passar no concurso do IBGE","Ficar mais forte","Reserva de emergência","Viver com mais leveza","Fortalecer a fé","Cuidar da saúde"]; // exemplos das primeiras versões do esboço
+function carregar(){ // também atualiza dados salvos por versões antigas do esboço
+  const base=PADRAO();
+  let d=null;try{d=JSON.parse(localStorage.getItem(CHAVE)||"null")}catch{}
+  if(!d||typeof d!=="object")return base;
+  const r={...base,...d,xp:{...base.xp,...d.xp},missoes:Array.isArray(d.missoes)?d.missoes:base.missoes,atividade:Array.isArray(d.atividade)?d.atividade:[],
+    desistidos:Array.isArray(d.desistidos)?d.desistidos:[],eventos:Array.isArray(d.eventos)?d.eventos:[],
+    jogo:d.jogo&&typeof d.jogo==="object"?d.jogo:{},testes:d.testes&&typeof d.testes==="object"?d.testes:{},
+    tesouro:{...base.tesouro,...d.tesouro,bens:Array.isArray(d.tesouro?.bens)?d.tesouro.bens:[]}};
+  const okA=k=>AREAS[k]?k:"int";
+  r.missoes.forEach(m=>{m.area=okA(m.area);if(!Array.isArray(m.quests))m.quests=[];m.quests.forEach(q=>{q.area=okA(q.area);q.alvo=Math.max(1,+q.alvo||1);q.prog=+q.prog||0})});
+  r.eventos.forEach(ev=>{ev.efeitos=Object.fromEntries(Object.entries(ev.efeitos||{}).filter(([k,v])=>AREAS[k]&&+v).map(([k,v])=>[k,+v]))});
+  const usados=new Set(r.desistidos.map(x=>x.cicatriz).filter(Number.isInteger));let livre=0;
+  r.desistidos.forEach((x,i)=>{ // versões antigas: sem id, sem perda de pontos e sem cicatriz
+    if(!x.id)x.id="antigo-"+i;x.area=okA(x.area);if(!x.quando)x.quando=r.criado;if(typeof x.perda!=="number")x.perda=0;
+    if(!Number.isInteger(x.cicatriz)){while(usados.has(livre))livre++;x.cicatriz=livre;usados.add(livre)}});
+  if(Number.isInteger(d.modo)&&MODOS[d.modo]&&!d.jogo)Object.keys(AREAS).forEach(k=>r.jogo[k]={nivel:d.modo,opcao:d.opcaoTeste?.[k]||0,placa:"",propria:""}); // versão antiga: um modo só para tudo
+  delete r.modo;delete r.opcaoTeste;
+  if(!r.comoJoga&&Object.values(r.jogo).some(g=>Number.isInteger(g?.nivel)))r.comoJoga="jogo"; // quem já tinha nível escolhido não precisa escolher de novo
+  if(!d.semExemplos){r.missoes=r.missoes.filter(m=>!METAS_EXEMPLO.includes(m.titulo));r.semExemplos=true} // o app começa vazio (pedido de 03/12): tira os exemplos antigos uma vez, sem ir para a lixeira
+  return r;
+}
+let E=carregar();
+const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(E))}catch{aviso("⚠️ Não consegui salvar neste navegador")}};
+
+/* ========== utilitários ========== */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tagArea=k=>{const a=AREAS[k]||AREAS.int;return`<span class="tag" style="background:${a.cor}">${a.ic} ${a.nome.toUpperCase()}</span>`};
+const dataBR=d=>d.split("-").reverse().join("/");
+const pctBR=v=>String(+v||0).replace(".",",")+"%";
+const inteiro=(v,min=1)=>Math.max(min,Math.floor(+v)||min);
+const primeiroEmoji=v=>[...new Intl.Segmenter().segment(v.trim())][0]?.segment||"";
+function pontos(){ // pontos de verdade: quests + acontecimentos (bons somam, ruins tiram) − sonhos desistidos, nunca abaixo de 0
+  const p={...E.xp};E.eventos.forEach(ev=>{for(const k in ev.efeitos)p[k]+=ev.efeitos[k]});
+  E.desistidos.forEach(x=>{if(x.area in p)p[x.area]-=x.perda||0}); // cada sonho desistido tira pontos da área dele
+  for(const k in p)p[k]=Math.max(0,p[k]);return p}
+const somaXP=(x=pontos())=>Object.values(x).reduce((a,b)=>a+b,0);
+const pq=q=>Math.min(1,q.prog/q.alvo);
+const progM=m=>{const f=[];if(m.quests.length)f.push(pm(m));if(m.alvo)f.push(Math.min(1,patrimonio()/m.alvo));return f.length?f.reduce((a,b)=>a+b)/f.length:0}; // quests e/ou valor do sonho
+const pm=m=>m.quests.length?m.quests.reduce((a,q)=>a+pq(q),0)/m.quests.length:0;
+const feitaHoje=q=>q.tipo==="diaria"&&q.ultimo===hoje();
+const TELAS_SEM_MENU=["t-aviso","t-perfil","t-modo","t-niveis"];
+function tela(id){$$(".tela").forEach(t=>t.classList.toggle("on",t.id===id));$("nav").style.display=TELAS_SEM_MENU.includes(id)?"none":"";scrollTo(0,0)}
+// entrada: aviso → perfil → tutorial → modo (jogo ou personalizado) → nível do jogo → tela principal
+function irInicio(){if(E.aceitou!==AVISO_VERSAO)return tela("t-aviso");if(!E.perfil)return abrirPerfil();if(!E.tutorial)return tutorial();if(!E.comoJoga)return tela("t-modo");tela("t-inicio")}
+let atual=null;
+const naTela=id=>$("#"+id).classList.contains("on");
+function redesenhar(){desenhar();if(atual&&naTela("t-missao"))render()}
+function atualizar(){salvar();redesenhar()}
+// escolha de área por ícones (missão e quest usam o mesmo componente)
+const opcoesArea=Object.entries(AREAS).map(([k,a])=>`<button type="button" data-area="${k}" style="--cor:${a.cor}"><span>${a.ic}</span>${a.nome.toUpperCase()}</button>`).join("");
+const areaDe=sel=>$(sel).dataset.valor;
+const marcarArea=(sel,k)=>{$(sel).dataset.valor=k;$$(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset.area===k));if(sel==="#fm-area")$("#fm-alvo-box").style.display=k==="fin"?"":"none"};
+["#fm-area","#fq-area"].forEach(sel=>{$(sel).innerHTML=opcoesArea;$$(sel+" button").forEach(b=>b.onclick=()=>marcarArea(sel,b.dataset.area))});
+
+/* ========== perfil ========== */
+let gen="m";
+const marcarGen=g=>{gen=g;$$(".gen button").forEach(x=>x.classList.toggle("on",x.dataset.g===g))};
+$$(".gen button").forEach(b=>b.onclick=()=>marcarGen(b.dataset.g));
+function abrirPerfil(){const p=E.perfil||{};$("#p-salvar").textContent=E.perfil?"SALVAR":"COMEÇAR A JORNADA";$("#p-nome").value=p.nome||"";$("#p-perso").value=p.perso||"";$("#p-idade").value=p.idade||"";marcarGen(p.gen||"m");
+  tela("t-perfil")}
+const PRAZOS=[5,10,15,20,30,0]; // 0 = a vida toda
+const anoAtual=()=>new Date().getFullYear();
+$("#p-salvar").onclick=()=>{const nome=$("#p-nome").value.trim();if(!nome)return aviso("Escreva seu nome");
+  const novo=!E.perfil;E.perfil={nome,perso:$("#p-perso").value.trim()||nome,idade:$("#p-idade").value,gen};
+  if(novo)E.tutorial=0; // COMEÇAR A JORNADA sempre abre o tutorial; editar o perfil só salva
+  atualizar();irInicio()};
+
+/* ========== humor: o que a vida faz com o personagem ========== */
+const HUMORES={"-2":["😢 TRISTE","M36 71 Q45 61 54 71"],"-1":["😟 DESANIMADO","M37 68 Q45 64 53 68"],"0":["😐 NORMAL","M36 66 H54"],"1":["🙂 FELIZ","M36 64 Q45 70 54 64"],"2":["😄 RADIANTE","M34 62 Q45 76 56 62"]};
+const DIAS_PESO=30; // por quantos dias uma desistência ainda pesa no humor
+const DIAS_EVENTO=3; // por quantos dias um acontecimento ainda mexe no humor
+function calcHumor(x=pontos()){
+  const tot=somaXP(x);
+  const ultimo=E.atividade.at(-1)||E.criado,parado=diasEntre(ultimo,hoje());
+  const fezHoje=E.atividade.at(-1)===hoje();
+  const alegria=Math.min(3,Math.floor((tot+x.fel*2+x.fe)/12))+(fezHoje?1:0);
+  const tristeza=parado>=7?5:parado>=4?3:parado>=2?2:0;
+  const desequilibrio=tot>=15&&x.fel<tot*.05?1:0; // muito esforço e quase nada de felicidade
+  const recentes=E.desistidos.map(s=>diasEntre(s.quando,hoje())).filter(d=>d<=DIAS_PESO);
+  const peso=(recentes.some(d=>d<=7)?2:recentes.length?1:0)+(E.desistidos.length>=3?1:0); // desistir pesa; muitos sonhos desistidos pesam para sempre
+  const evRec=E.eventos.filter(ev=>diasEntre(ev.quando,hoje())<=DIAS_EVENTO).at(-1),humorEv=evRec?(evRec.tipo==="bom"?1:-1):0;
+  const nivel=Math.max(-2,Math.min(2,alegria-tristeza-desequilibrio-peso+humorEv));
+  const motivo=parado>=2?`Faz ${parado} dias que você não cumpre nenhuma quest.`
+    :peso?(recentes.length?"Você desistiu de um sonho há pouco tempo. Isso pesa.":`Você já desistiu de ${E.desistidos.length} sonhos. Isso pesa.`)
+    :evRec?(evRec.tipo==="bom"?`Coisa boa aconteceu: ${evRec.titulo}`:`Aconteceu algo difícil: ${evRec.titulo}`)
+    :desequilibrio?"Muito esforço e pouca felicidade: cuide de você também."
+    :fezHoje?"Você cumpriu quests hoje. Continue assim!":"";
+  return{nivel,motivo};
+}
+
+/* ========== cena e boneco ========== */
+const ACESSORIOS=[["#b-livro",x=>x.int>=3],["#b-pilha",x=>x.int>=10],["#b-oculos",x=>x.int>=18],["#b-cofre",x=>x.fin>=3],["#b-capelo",x=>x.fac>=3],["#b-flor",x=>x.fel>=3],["#b-halo",x=>x.fe>=3],["#b-maca",x=>x.sau>=3],["#b-bochechas",x=>x.sau>=8]];
+const MORADAS=[{id:"#m-velha",txt:"🏚️ CASA VELHA"},{id:"#m-casa",txt:"🏡 CASA MAIOR"},{id:"#m-castelo",txt:"🏰 CASTELO"}];
+const opac=(sel,v)=>$(sel).setAttribute("opacity",v);
+const attrsHTML=x=>Object.entries(AREAS).map(([k,a])=>`<div class="attr"><b style="color:${a.cor}">${a.ic} ${a.nome.toUpperCase()} · ${x[k]}</b><div class="barra"><i style="background:${a.cor};width:${Math.min(100,x[k]*4)}%"></i></div></div>`).join("");
+function desenhar(){
+  const x=pontos(),tot=somaXP(x),p=E.perfil||{},fem=p.gen==="f";
+  $("#h-perso").textContent=(p.perso||"Personagem").toUpperCase();
+  $("#h-quem").textContent=`${p.nome||""}${p.idade?" · "+p.idade+" anos":""}`;
+  $("#attrs").innerHTML=attrsHTML(x);
+  $("#bar-eq").style.width=Math.min(100,Math.min(x.fel,x.fin)*5)+"%";
+  // corpo: gênero e físico
+  const forca=Math.min(3,Math.floor(x.fis/5)),roupa=forca>=2?"#c0392b":fem?"#9b59b6":"#3d7bd9";
+  opac("#b-cabelo-f",fem?1:0);opac("#b-saia",fem?1:0);
+  const idade=+p.idade||0,cabelo=idade>=50?"#e6e6e6":idade>=40?"#8d8781":"#3a2516"; // 40+ grisalho, 50+ branco
+  $$("#b-cabelo, #b-cabelo-f rect").forEach(r=>r.setAttribute("fill",cabelo));
+  $("#b-braco-e").setAttribute("width",12+forca*5);$("#b-braco-e").setAttribute("x",10-forca*5);$("#b-braco-d").setAttribute("width",12+forca*5);
+  $("#b-corpo").setAttribute("fill",roupa);$("#b-saia").setAttribute("fill",roupa);
+  ACESSORIOS.forEach(([sel,tem])=>opac(sel,tem(x)?1:0));
+  opac("#b-luz",x.fe>=10?.12:0);
+  desenharCicatrizes();
+  // humor
+  const h=calcHumor(x),[rotulo,boca]=HUMORES[h.nivel];
+  $("#humor").textContent=rotulo;$("#b-boca").setAttribute("d",boca);$("#motivo").textContent=h.motivo;
+  opac("#b-lagrima",h.nivel<=-2?1:0);opac("#nuvem",h.nivel<=-2?1:0);
+  $(".cena").classList.toggle("nublado",h.nivel<0);
+  // moradia: casa velha → casa maior (1ª missão concluída) → castelo + coroa (missão de Finanças concluída)
+  const feitas=E.missoes.filter(m=>m.feita),castelo=feitas.some(m=>m.area==="fin")||rankAtual().i>=RANK_CASTELO,est=castelo?2:feitas.length?1:0;
+  MORADAS.forEach((m,i)=>$(m.id).classList.toggle("off",i!==est));
+  $("#b-coroa").classList.toggle("off",!castelo);
+  $("#morada").textContent=MORADAS[est].txt+(castelo?(fem?" · RAINHA":" · REI"):"");
+  $("#nivel").textContent="NÍVEL "+(1+Math.floor(tot/10));
+  const nd=E.desistidos.length;$("#abrir-lixeira").textContent="🗑️ "+nd;opac("#lixo",nd?1:0);$("#lixo-n").textContent=nd;
+  listaMissoes();desenharTesouro();desenharEventos();desenharJogo();desenharVila();
+}
+const subMissao=m=>m.feita?"CONCLUÍDA":m.alvo?`${brl(patrimonio())} de ${brl(m.alvo)}${m.quests.length?` · ${Math.round(pm(m)*100)}% das quests`:""}`:Math.round(pm(m)*100)+"% das quests";
+const cardMissao=(m,extra="")=>`<div class="missao" data-id="${m.id}"><div class="ic">${m.feita?"🏆":esc(m.ic||"⭐")}</div>
+  <div style="flex:1"><div class="t">${esc(m.titulo)}</div><div class="s">${tagArea(m.area)} ${subMissao(m)}</div>
+  <div class="prog"><i style="width:${m.feita?100:progM(m)*100}%"></i></div></div>${extra}</div>`;
+function listaMissoes(){
+  $("#lista-missoes").innerHTML=E.missoes.map(m=>cardMissao(m)).join("")||`<p class="nota">Nenhuma missão ainda. Crie a primeira no "+ NOVA".</p>`;
+  $$("#lista-missoes .missao").forEach(el=>el.onclick=()=>abrir(el.dataset.id));
+}
+
+/* ========== missão ========== */
+function abrir(id){atual=E.missoes.find(m=>m.id===id);if(!atual)return tela("t-inicio");render();tela("t-missao")}
+function rotuloBotao(q){if(pq(q)>=1)return"OK";if(feitaHoje(q))return"FEITO HOJE";return{unica:"FEITO",diaria:"HOJE ✓",contagem:"+1"}[q.tipo]}
+function render(){
+  const m=atual;
+  $("#missao-topo").innerHTML=cardMissao(m,`<span title="Meta principal não pode ser alterada">🔒</span>`);
+  $("#desistir").style.display=m.feita?"none":"";
+  const pat=patrimonio(),fa=m.alvo?Math.min(1,pat/m.alvo):0; // sonho com valor: meta e progresso pelo Tesouro
+  $("#missao-alvo").innerHTML=m.alvo?`<div class="equil"><b>🎯 META DO SONHO: ${brl(m.alvo)}</b><p>Patrimônio no Tesouro: ${brl(pat)} · ${(fa*100).toFixed(2).replace(".",",")}%${pat<m.alvo?` · faltam ${brl(m.alvo-pat)}`:" · alcançado!"}</p>
+    <div class="barra"><i style="width:${fa*100}%;background:${AREAS.fin.cor}"></i></div></div>`:"";
+  $("#lista-quests").innerHTML=m.quests.map(q=>{const a=AREAS[q.area],ok=pq(q)>=1;
+    const sub={unica:"Tarefa única",diaria:`Diária · ${q.meta} ${esc(q.un)} por dia · ${q.prog}/${q.alvo} dias`,contagem:`${q.prog}/${q.alvo} ${esc(q.un)}`}[q.tipo];
+    return `<div class="quest"><div style="flex:1">${tagArea(q.area)}
+      <div class="t" style="margin-top:5px;font-size:14px">${ok?"✅ ":""}${esc(q.titulo)}</div><div class="s">${sub}</div>
+      <div class="prog"><i style="width:${pq(q)*100}%;background:${a.cor}"></i></div></div>
+      <button class="lapis" data-ed="${q.id}" title="Editar quest">✏️</button>
+      <button class="btn" data-q="${q.id}" ${ok||m.feita||feitaHoje(q)?"disabled":""}>${rotuloBotao(q)}</button></div>`}).join("")||`<p class="nota">Sem quests. Crie no "+ QUEST".</p>`;
+  $$("[data-q]").forEach(b=>b.onclick=()=>marcar(b.dataset.q));
+  $$("[data-ed]").forEach(b=>b.onclick=()=>formQuest(m.quests.find(q=>q.id===b.dataset.ed)));
+  const pronto=(m.quests.length>0||m.alvo>0)&&(!m.quests.length||pm(m)>=1)&&(!m.alvo||pat>=m.alvo);
+  $("#chefe").innerHTML=m.feita?`<div class="tt">🏆 MISSÃO CONCLUÍDA</div><p>Sua morada evoluiu com essa conquista.</p>`
+   :`<div class="tt">👑 CHEFE FINAL</div><p>${pronto?"Tudo pronto! Agora falta o objetivo real:":m.alvo?"Chegue ao valor do sonho para enfrentar o chefe:":"Complete as quests para enfrentar o chefe:"}<br><b>${esc(m.chefe||"Cumprir o objetivo")}</b></p>
+     <button class="btn" id="b-chefe" ${pronto?"":"disabled"}>${pronto?"EU CONSEGUI!":"BLOQUEADO 🔒"}</button>`;
+  $("#b-chefe")?.addEventListener("click",vencerChefe);
+}
+function registrarAtividade(){if(E.atividade.at(-1)!==hoje())E.atividade=[...E.atividade,hoje()].slice(-366)}
+function marcar(qid){
+  const q=atual.quests.find(x=>x.id===qid);
+  if(pq(q)>=1||feitaHoje(q))return;
+  q.prog++;if(q.tipo==="diaria")q.ultimo=hoje();
+  E.xp[q.area]+=q.tipo==="unica"?PONTOS.unica:PONTOS.repetida;registrarAtividade();
+  confete(14);aviso(`+XP ${AREAS[q.area].nome}!`);atualizar();
+}
+function vencerChefe(){
+  const antes=E.missoes.filter(m=>m.feita);
+  atual.feita=true;E.xp[atual.area]+=PONTOS.chefe;registrarAtividade();
+  const virouCastelo=atual.area==="fin"&&!antes.some(m=>m.area==="fin");
+  confete(90);aviso(virouCastelo?"👑 VOCÊ CONSTRUIU SEU CASTELO!":antes.length===0?"🏡 SUA CASA CRESCEU!":"🏆 MISSÃO CONCLUÍDA!");
+  atualizar();
+  setTimeout(()=>{if(naTela("t-missao"))tela("t-inicio");const b=$("#boneco");b.classList.remove("pulo");void b.getBBox();b.classList.add("pulo")},1300);
+}
+
+/* ========== edição ========== */
+let editQ=null;
+const fechar=()=>$$(".modal").forEach(x=>x.classList.remove("on"));
+const abrirModal=(id,foco)=>{const m=$(id);m.dataset.aberto=Date.now();m.classList.add("on");$(foco).focus()};
+const recemAberto=id=>Date.now()-(+$(id).dataset.aberto||0)<500; // o 2º clique de um clique duplo não pode acertar o modal que acabou de abrir
+$$("[data-fechar]").forEach(b=>b.onclick=()=>{if(!recemAberto("#"+b.closest(".modal").id))fechar()});
+function formMissao(){$("#fm-nome").value="";$("#fm-alvo").value="";marcarArea("#fm-area","int");$("#fm-ic").value="";$("#fm-chefe").value="";abrirModal("#f-missao","#fm-nome")}
+$("#fm-ok").onclick=()=>{const t=$("#fm-nome").value.trim();if(!t)return aviso("Dê um nome à missão");
+  const area=areaDe("#fm-area"),alvo=area==="fin"?lerValor($("#fm-alvo").value):0;
+  if(!confirm(`Criar a meta "${t}"?${alvo?`\nValor do sonho: ${brl(alvo)}`:""}\n\nDepois de criada, ela não pode ser alterada.`))return;
+  atual=M(primeiroEmoji($("#fm-ic").value)||AREAS[area].ic,t,area,$("#fm-chefe").value.trim()||(alvo?`Ter ${brl(alvo)} de patrimônio`:""),[]);
+  if(alvo)atual.alvo=alvo;E.missoes.push(atual);
+  fechar();atualizar();abrir(atual.id)};
+function ajustaTipo(){const t=$("#fq-tipo").value;$("#fq-nums").style.display=t==="unica"?"none":"";
+  $("#fq-meta-box").style.display=t==="diaria"?"":"none";$("#fq-alvo-lbl").textContent=t==="diaria"?"Quantos dias":"Número a bater"}
+$("#fq-tipo").onchange=ajustaTipo;
+function formQuest(q=null){editQ=q;$("#fq-titulo").textContent=q?"EDITAR QUEST":"NOVA QUEST";
+  $("#fq-nome").value=q?.titulo||"";marcarArea("#fq-area",q?.area||atual.area);$("#fq-tipo").value=q?.tipo||"diaria";
+  $("#fq-meta").value=q?.meta||10;$("#fq-alvo").value=q&&q.tipo!=="unica"?q.alvo:30;$("#fq-un").value=q?.un||"";
+  $("#fq-apagar").style.display=q?"":"none";ajustaTipo();abrirModal("#f-quest","#fq-nome")}
+$("#fq-ok").onclick=()=>{const t=$("#fq-nome").value.trim();if(!t)return aviso("Dê um nome à quest");
+  const tipo=$("#fq-tipo").value;
+  const d={titulo:t,area:areaDe("#fq-area"),tipo,meta:inteiro($("#fq-meta").value),alvo:tipo==="unica"?1:inteiro($("#fq-alvo").value),un:$("#fq-un").value.trim()||(tipo==="diaria"?"vezes":"")};
+  if(editQ){Object.assign(editQ,d);editQ.prog=Math.min(editQ.prog,d.alvo)}else atual.quests.push({id:uid(),prog:0,...d});
+  fechar();atualizar()};
+$("#fq-apagar").onclick=()=>{if(!confirm("Apagar esta quest?"))return;atual.quests=atual.quests.filter(q=>q!==editQ);fechar();atualizar()};
+$("#nova-missao").onclick=()=>formMissao();
+$("#nav-nova").onclick=()=>{tela("t-inicio");formMissao()};
+$("#nova-quest").onclick=()=>formQuest();
+
+/* ========== efeitos e navegação ========== */
+function confete(n){const c=Object.values(AREAS).map(a=>a.cor);for(let i=0;i<n;i++){const d=document.createElement("div");d.className="confete";
+  d.style.left=Math.random()*100+"vw";d.style.background=c[i%c.length];d.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}}
+function aviso(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(aviso.t);aviso.t=setTimeout(()=>el.classList.remove("on"),1800)}
+$$("[data-voltar]").forEach(b=>b.onclick=()=>tela("t-inicio"));
+$("#nav-inicio").onclick=irInicio;
+$("#nav-perfil").onclick=abrirPerfil;
+$("#ed-perfil").onclick=e=>{e.preventDefault();abrirPerfil()};
+$("#a-ok").onclick=()=>{E.aceitou=AVISO_VERSAO;salvar();irInicio()};
+$("#zerar").onclick=e=>{e.preventDefault();if(!confirm("Zerar tudo, inclusive o perfil?\n(A Lixeira dos Sonhos não é apagada.)"))return;E={...PADRAO(),desistidos:E.desistidos};atual=null;atualizar();irInicio()};
+/* ========== lixeira dos sonhos: desistir não tem volta ========== */
+// posições das cicatrizes no boneco [x, y, direção]: cada sonho perdido ocupa a próxima, e as antigas continuam visíveis
+const CICATRIZ_SLOTS=[[25,45,1],[57,59,-1],[44,71,1],[70,96,-1],[12,100,1],[29,90,1],[50,112,-1],[30,152,1],[51,162,-1],[26,66,-1]];
+function slotCicatriz(n){const L=CICATRIZ_SLOTS.length,[x,y,d]=CICATRIZ_SLOTS[n%L],v=Math.floor(n/L);return{x:x+v*3,y:y+v*3,d:v%2?-d:d}}
+const proximaCicatriz=()=>E.desistidos.reduce((a,x)=>Math.max(a,x.cicatriz+1),0);
+const historiaCicatriz=x=>`${x.titulo} · desistido em ${dataBR(x.quando)} · ${x.perda?`−${x.perda} pontos de ${AREAS[x.area].nome}`:"sem perda de pontos"}`;
+function svgCicatriz(x){ // corte em diagonal com pontos de costura, em pixel art
+  const {x:cx,y:cy,d}=slotCicatriz(x.cicatriz);let r="";
+  for(let i=0;i<4;i++){const px=d>0?cx+i*2:cx+6-i*2,py=cy+i*2;r+=`<rect x="${px}" y="${py}" width="2" height="2" fill="#9c3f3a"/>`;
+    if(i===1||i===2)r+=`<rect x="${px+(d>0?2:-1)}" y="${py-1}" width="1" height="1" fill="#f3c9b5"/><rect x="${px+(d>0?-1:2)}" y="${py+2}" width="1" height="1" fill="#f3c9b5"/>`}
+  return `<g class="cicatriz" data-cic="${esc(x.id)}"><title>${esc(historiaCicatriz(x))}</title>${r}</g>`;
+}
+const desenharCicatrizes=()=>{$("#b-cicatrizes").innerHTML=E.desistidos.map(svgCicatriz).join("")};
+// cópia do boneco para a ficha, a confirmação e o resultado. marcas: {pos, estilo:"numero"|"anel"|"previa", n, id}
+function montarAvatar(el,marcas=[]){
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),clone=$("#boneco").cloneNode(true);
+  svg.setAttribute("viewBox","48 84 104 196");svg.setAttribute("shape-rendering","crispEdges");
+  clone.removeAttribute("id");clone.classList.remove("pulo");clone.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));svg.appendChild(clone);
+  const g=document.createElementNS(ns,"g");g.setAttribute("transform","translate(55,82)");
+  g.innerHTML=marcas.map(({pos,estilo,n,id})=>{const {x,y}=slotCicatriz(pos),cx=x+4,cy=y+4;
+    const bx=x<45?x-5:x+13,by=y-3; // o número fica ao lado da marca, sem cobri-la
+    if(estilo==="numero")return `<g class="marca" data-cic="${esc(id)}" style="cursor:pointer"><circle cx="${bx}" cy="${by}" r="4.5" fill="#000b" stroke="#f7c948" stroke-width="1"/><text x="${bx}" y="${by+2.5}" text-anchor="middle" font-family="Silkscreen" font-size="7" fill="#fff">${n}</text></g>`;
+    return `<circle class="${estilo==="anel"?"anel":""}" cx="${cx}" cy="${cy}" r="8" fill="none" stroke="${estilo==="anel"?"#f7c948":"#ff6b5a"}" stroke-width="1.5"${estilo==="previa"?' stroke-dasharray="2 2"':""}/>`}).join("");
+  svg.appendChild(g);el.replaceChildren(svg);
+}
+// desistir: primeiro mostra o que vai acontecer; cancelar não muda nada
+let desistindo=null;
+$("#desistir").onclick=()=>{const m=atual;if(!m||m.feita)return;desistindo=m.id;
+  const a=AREAS[m.area],antes=pontos()[m.area],depois=Math.max(0,antes-PONTOS.desistir);
+  $("#fd-sonho").innerHTML=cardMissao(m);
+  $("#fd-perda").innerHTML=`<b>${a.ic} −${PONTOS.desistir} pontos de ${a.nome}</b><br>Seus pontos de ${a.nome}: ${antes} → ${depois}${antes<PONTOS.desistir?". O que faltar sai dos próximos pontos que você ganhar nessa área.":""}`;
+  $("#fd-cic").innerHTML=`<b>🩹 Seu personagem ganha uma cicatriz permanente</b>, a nº ${E.desistidos.length+1}, no lugar marcado.`;
+  montarAvatar($("#fd-avatar"),[{pos:proximaCicatriz(),estilo:"previa"}]);
+  abrirModal("#f-desistir","#fd-cancelar")};
+$("#fd-ok").onclick=()=>{if(recemAberto("#f-desistir"))return; // o 2º clique do botão DESISTIR DESTE SONHO não pode confirmar sozinho
+  const m=E.missoes.find(x=>x.id===desistindo);desistindo=null;
+  if(!m||m.feita||E.desistidos.some(x=>x.id===m.id))return fechar(); // clique duplo: o segundo clique não registra nada
+  const antes=pontos()[m.area];
+  const reg={id:m.id,titulo:m.titulo,ic:m.ic,area:m.area,alvo:m.alvo||0,quando:hoje(),prog:Math.round(progM(m)*1000)/10,perda:PONTOS.desistir,cicatriz:proximaCicatriz()};
+  E.desistidos.push(reg);E.missoes=E.missoes.filter(x=>x!==m);atual=null;
+  fechar();atualizar();tela("t-inicio");mostrarResultado(reg,antes,pontos()[reg.area]);
+};
+let frSel=null;
+function mostrarResultado(reg,antes,depois){
+  const a=AREAS[reg.area],n=E.desistidos.indexOf(reg)+1;frSel=reg.id;
+  $(`#b-cicatrizes [data-cic="${CSS.escape(reg.id)}"]`)?.classList.add("nova");
+  montarAvatar($("#fr-avatar"),[{pos:reg.cicatriz,estilo:"anel"}]);
+  $("#fr-txt").innerHTML=`Você desistiu de <b>${esc(reg.titulo)}</b>.`;
+  $("#fr-pontos").innerHTML=`${a.ic} ${a.nome}: <b>${antes} → ${depois}</b> (−${reg.perda} pontos)${antes<reg.perda?"<br>O que faltou sai dos próximos pontos dessa área.":""}<br>🩹 Cicatriz nº ${n}: fica para sempre no seu personagem.`;
+  aviso(`🩹 −${reg.perda} ${a.nome} · cicatriz nº ${n}`);
+  abrirModal("#f-resultado","#fr-ok");
+}
+$("#fr-ok").onclick=()=>{if(!recemAberto("#f-resultado"))fechar()};
+$("#fr-ficha").onclick=()=>{if(!recemAberto("#f-resultado")){fechar();abrirFicha(frSel)}};
+/* ficha do personagem: avatar, atributos e a história de cada cicatriz */
+let cicSel=null;
+function abrirFicha(sel=null){cicSel=sel;desenharFicha();tela("t-ficha")}
+function desenharFicha(){
+  const p=E.perfil||{},L=E.desistidos;
+  $("#fi-nome").textContent=(p.perso||"Personagem").toUpperCase();
+  $("#fi-quem").textContent=[p.nome,p.idade&&p.idade+" anos",$("#nivel").textContent,$("#humor").textContent].filter(Boolean).join(" · ");
+  montarAvatar($("#fi-avatar"),L.flatMap((x,i)=>[{pos:x.cicatriz,estilo:"numero",n:i+1,id:x.id},...(x.id===cicSel?[{pos:x.cicatriz,estilo:"anel"}]:[])]));
+  $("#fi-n").textContent=L.length?`(${L.length})`:"";
+  $("#fi-lista").innerHTML=L.map((x,i)=>`<div class="quest cic-item${x.id===cicSel?" sel":""}" data-cic="${esc(x.id)}"><div class="ic" style="font-size:16px">🩹${i+1}</div><div style="flex:1">
+    <div class="t" style="font-size:14px">${esc(x.titulo)}</div><div class="s">${tagArea(x.area)} desistido em ${dataBR(x.quando)}</div>
+    <div class="s" style="margin-top:3px">${x.perda?`−${x.perda} pontos de ${AREAS[x.area].nome}`:"Sem perda de pontos (registrado antes desta regra)"}${x.alvo?` · o alvo era ${brl(x.alvo)}`:""} · tinha ${pctBR(x.prog)} feito</div></div></div>`).join("")
+    ||`<p class="nota">Nenhuma cicatriz. Você ainda não desistiu de nenhum sonho.</p>`;
+  $$("#t-ficha [data-cic]").forEach(el=>el.onclick=()=>{cicSel=cicSel===el.dataset.cic?null:el.dataset.cic;desenharFicha()});
+  $("#fi-attrs").innerHTML=attrsHTML(pontos());
+}
+$("#abrir-ficha").onclick=()=>abrirFicha();
+$("#boneco").onclick=e=>abrirFicha(e.target.closest("[data-cic]")?.dataset.cic||null);
+$("#abrir-lixeira").onclick=()=>{$("#lix-aviso").style.display="";$("#lista-sonhos").style.display="none";tela("t-lixeira")};
+$("#lix-ver").onclick=()=>{$("#lix-aviso").style.display="none";const l=$("#lista-sonhos");l.style.display="";
+  l.innerHTML=E.desistidos.slice().reverse().map(s=>`<div class="sonho"><div class="ic">${esc(s.ic||"💭")}</div><div style="flex:1"><div class="t">${esc(s.titulo)}</div>
+    <div class="s">${tagArea(s.area)} desistido em ${dataBR(s.quando)} · tinha ${pctBR(s.prog)} feito${s.perda?` · −${s.perda} pontos`:""}</div></div></div>`).join("")||`<p class="nota">Nenhum sonho desistido. Continue assim.</p>`};
+
+/* ========== tesouro: patrimônio, meta final e ranks ========== */
+const RANKS=[{r:"E",nome:"Despertado",min:0,cor:"#8a94a6"},{r:"D",nome:"Poupador",min:1e4,cor:"#4fd18b"},{r:"C",nome:"Investidor",min:1e5,cor:"#5ab0ff"},
+  {r:"B",nome:"Patrimônio sólido",min:5e5,cor:"#c38bff"},{r:"A",nome:"Milionário",min:1e6,cor:"#f7c948"},{r:"S",nome:"Multimilionário",min:1e7,cor:"#ff6b5a"},{r:"SS",nome:"Monarca das Finanças",min:1e8,cor:"#ff3df2"}];
+const RANK_CASTELO=4; // rank A (milionário) também dá o castelo
+const DESAFIO=RANKS.at(-1).min;
+const TIPOS_BEM={din:"💵 Dinheiro guardado",inv:"📈 Investimento",imo:"🏠 Imóvel",vei:"🚗 Veículo",out:"📦 Outro"};
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const lerValor=v=>{let t=String(v).replace(/[^\d.,]/g,"");
+  if(!t.includes(",")&&/\.\d{1,2}$/.test(t))t=t.replace(/\.(?=\d{1,2}$)/,","); // "2500.50" também é decimal
+  const n=Number(t.replace(/\./g,"").replace(",","."));return n>0?n:0}; // aceita 1.000.000, 2500,50 e 2500.50
+const patrimonio=()=>E.tesouro.bens.reduce((a,b)=>a+(Number(b.valor)||0),0);
+const pct=(v,max)=>Math.min(100,v/max*100);
+function rankAtual(total=patrimonio()){
+  const i=RANKS.findLastIndex(r=>total>=r.min),prox=RANKS[i+1];
+  return{i,r:RANKS[i],prox,frac:prox?(total-RANKS[i].min)/(prox.min-RANKS[i].min):1};
+}
+function desenharTesouro(){
+  const t=patrimonio(),k=rankAtual(t),meta=E.tesouro.metaFinal;
+  const card=`<div class="rank-letra" style="background:${k.r.cor}">${k.r.r}</div><div style="flex:1"><div class="t">RANK ${k.r.r} · ${k.r.nome}</div>
+    <div class="s">Patrimônio: ${brl(t)}${k.prox?` · faltam ${brl(k.prox.min-t)} para o rank ${k.prox.r}`:" · rank máximo!"}</div><div class="prog"><i style="width:${k.frac*100}%"></i></div></div>`;
+  $("#card-tesouro").innerHTML=card;$("#rank-card").innerHTML=card;
+  $("#meta-txt").textContent=`${brl(t)} de ${brl(meta)} (${pct(t,meta).toFixed(1)}%)`;$("#bar-meta").style.width=pct(t,meta)+"%";
+  $("#desafio-txt").textContent=`${brl(t)} de ${brl(DESAFIO)} · degrau ${k.i+1} de ${RANKS.length}`;
+  $("#bar-desafio").style.width=(k.i+k.frac)/(RANKS.length-1)*100+"%"; // a barra anda por degraus (ranks), senão ficaria sempre perto de zero
+  $("#lista-bens").innerHTML=E.tesouro.bens.map(b=>`<div class="quest"><div style="flex:1"><div class="t" style="font-size:14px">${esc(b.nome)}</div><div class="s">${TIPOS_BEM[b.tipo]||TIPOS_BEM.out}</div></div>
+    <b style="font-size:14px">${brl(b.valor)}</b><button class="lapis" data-bem="${b.id}" title="Editar">✏️</button></div>`).join("")||`<p class="nota">Nada cadastrado ainda. Ex.: "Dinheiro guardado", "Comprei uma casa".</p>`;
+  $$("[data-bem]").forEach(b=>b.onclick=()=>formBem(E.tesouro.bens.find(x=>x.id===b.dataset.bem)));
+  $("#lista-ranks").innerHTML=RANKS.map((r,i)=>`<div class="rank-linha${i<=k.i?" ok":""}"><span class="rank-letra mini" style="background:${r.cor}">${r.r}</span><span style="flex:1">${r.nome}</span><span>${brl(r.min)}</span></div>`).join("");
+}
+let editB=null;
+$("#fb-tipo").innerHTML=Object.entries(TIPOS_BEM).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+function formBem(b=null){editB=b;$("#fb-titulo").textContent=b?"EDITAR BEM":"NOVO BEM";
+  $("#fb-nome").value=b?.nome||"";$("#fb-tipo").value=b?.tipo||"din";$("#fb-valor").value=b?b.valor.toLocaleString("pt-BR"):"";
+  $("#fb-apagar").style.display=b?"":"none";abrirModal("#f-bem","#fb-nome")}
+$("#fb-ok").onclick=()=>{const nome=$("#fb-nome").value.trim(),valor=lerValor($("#fb-valor").value);
+  if(!nome)return aviso("Dê um nome ao bem");if(!valor)return aviso("Informe o valor");
+  const antes=rankAtual().i,d={nome,tipo:$("#fb-tipo").value,valor};
+  if(editB)Object.assign(editB,d);else E.tesouro.bens.push({id:uid(),...d});
+  fechar();atualizar();
+  const k=rankAtual();if(k.i>antes){confete(90);aviso(`⬆️ RANK UP! Agora você é rank ${k.r.r}`)}};
+$("#fb-apagar").onclick=()=>{if(!confirm("Apagar este bem?"))return;E.tesouro.bens=E.tesouro.bens.filter(b=>b!==editB);fechar();atualizar()};
+$("#ed-meta").onclick=()=>{$("#fmeta-valor").value=E.tesouro.metaFinal.toLocaleString("pt-BR");abrirModal("#f-meta","#fmeta-valor")};
+$("#fmeta-ok").onclick=()=>{const v=lerValor($("#fmeta-valor").value);if(!v)return aviso("Informe a meta");E.tesouro.metaFinal=v;fechar();atualizar()};
+$("#novo-bem").onclick=()=>formBem();
+$("#nav-tesouro").onclick=$("#card-tesouro").onclick=()=>tela("t-tesouro");
+
+/* ========== metas do jogo: uma meta final por área, cada uma com a sua dificuldade ========== */
+const XP_TESTE=PONTOS.teste;
+const jogo=k=>E.jogo[k]||(E.jogo[k]={nivel:null,opcao:0,placa:"",propria:""});
+const metaFin=()=>{const g=jogo("fin");return lerValor(g.propria)||TESTES.fin[g.nivel]}; // valor próprio ou o do nível
+function textoTeste(k,nivel=jogo(k).nivel){ // texto da meta da área num nível (o atual, por padrão)
+  const g=jogo(k),atual=nivel===g.nivel;
+  if(k==="fin")return `Patrimônio de ${brl(atual?metaFin():TESTES.fin[nivel])}`;
+  if(atual&&g.propria)return g.propria;
+  const l=TESTES[k][nivel];return l[(g.opcao||0)%l.length];
+}
+const chaveTeste=k=>`${jogo(k).nivel}-${k}`;
+const testeFeito=k=>{const g=jogo(k);return g.nivel!=null&&(k==="fin"?patrimonio()>=metaFin():!!E.testes[chaveTeste(k)])};
+const prazoInfo=()=>{const fim=E.prazo?.anos?E.prazo.desde+E.prazo.anos:null;return{fim,falta:fim?Math.max(0,fim-anoAtual()):null}};
+function desenharJogo(){
+  const ks=Object.keys(AREAS),feitos=ks.filter(testeFeito).length,semNivel=ks.filter(k=>jogo(k).nivel==null).length;
+  $("#card-jogo").innerHTML=`<div class="ic">🎮</div><div style="flex:1"><div class="t">METAS DO JOGO</div>
+    <div class="s">${feitos} de ${ks.length} cumpridas${semNivel?` · ${semNivel} sem dificuldade escolhida`:""}</div><div class="prog"><i style="width:${feitos/ks.length*100}%"></i></div></div>`;
+  const {fim,falta}=prazoInfo();
+  $("#prazo-txt").textContent=!E.prazo?"Escolha em quanto tempo quer cumprir as metas do jogo.":fim?`Até ${fim} · ${falta?`faltam ${falta} ${falta===1?"ano":"anos"}`:"o prazo acabou"}`:"A vida toda.";
+  $("#j-prazo").innerHTML=PRAZOS.map(a=>`<button type="button" data-prazo="${a}" class="${E.prazo?.anos===a?"on":""}">${a?a+" anos":"a vida toda"}</button>`).join("");
+  $$("#j-prazo button").forEach(b=>b.onclick=()=>{const a=+b.dataset.prazo;if(E.prazo?.anos!==a){E.prazo={anos:a,desde:anoAtual()};atualizar()}}); // conta a partir de quando foi escolhido
+  const pat=patrimonio();
+  $("#lista-jogo").innerHTML=ks.map(k=>{const a=AREAS[k],g=jogo(k),n=g.nivel,ok=testeFeito(k),fin=k==="fin";
+    let barra="";
+    if(n!=null&&fin){const meta=metaFin(),pf=pct(pat,meta);
+      barra=`<div class="s">${brl(pat)} · ${pf.toFixed(1)}%${falta&&pat<meta?` · juntar ${brl((meta-pat)/falta)} por ano`:""}</div><div class="prog"><i style="width:${pf}%;background:${a.cor}"></i></div>`}
+    const botoes=ok||n==null||fin?"":`${!g.propria&&TESTES[k][n].length>1?`<button class="lapis" data-trocar="${k}" title="Trocar por outra meta do mesmo nível">🔄</button>`:""}<button class="btn" data-teste="${k}">CONSEGUI!</button>`;
+    return `<div class="missao" data-nivel="${k}" style="align-items:flex-start"><div class="ic" style="background:${a.cor}33">${ok?"🏅":a.ic}</div><div style="flex:1;min-width:0">
+      <div class="placa">🪧 ${esc(g.placa||a.nome.toUpperCase())}<button class="lapis" data-placa="${k}" title="Editar plaquinha">✏️</button></div>
+      <div class="t" style="font-size:14px">${n==null?"Toque para escolher a dificuldade":(ok?"✅ ":"")+esc(textoTeste(k))}</div>
+      ${n!=null?`<span class="tag" style="background:${MODOS[n].cor}">${MODOS[n].nome.toUpperCase()}</span>`:""}${barra}</div>
+      ${botoes?`<div style="display:flex;align-items:center;gap:2px;align-self:center">${botoes}</div>`:""}</div>`}).join("");
+  $$("[data-nivel]").forEach(el=>el.onclick=()=>formNivel(el.dataset.nivel));
+  $$("[data-placa]").forEach(b=>b.onclick=e=>{e.stopPropagation();formPlaca(b.dataset.placa)});
+  $$("[data-teste]").forEach(b=>b.onclick=e=>{e.stopPropagation();cumprirTeste(b.dataset.teste)});
+  $$("[data-trocar]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.trocar;jogo(k).opcao=(jogo(k).opcao||0)+1;atualizar();aviso(`🔄 ${textoTeste(k)}`)});
+}
+function cumprirTeste(k){
+  if(testeFeito(k)||!confirm(`Você cumpriu de verdade?\n\n${textoTeste(k)}`))return;
+  E.testes[chaveTeste(k)]=hoje();E.xp[k]+=XP_TESTE;registrarAtividade();
+  const todas=Object.keys(AREAS).every(testeFeito);
+  confete(todas?120:60);aviso(todas?"🏆 VOCÊ CUMPRIU TODAS AS METAS DO JOGO!":`🏅 META CUMPRIDA! +${XP_TESTE} ${AREAS[k].nome}`);atualizar();
+}
+// escolher a dificuldade (ou escrever a própria meta) de uma área
+let nivelArea=null,nivelSel=null;
+function formNivel(k){
+  nivelArea=k;const g=jogo(k),a=AREAS[k],fin=k==="fin";nivelSel=g.nivel;
+  $("#fn-titulo").textContent=`${a.ic} ${(g.placa||a.nome).toUpperCase()}`;
+  $("#fn-propria-lbl").textContent=fin?"Ou escreva o seu valor (fica no nível escolhido)":"Ou escreva a sua meta (fica no nível escolhido)";
+  $("#fn-propria").placeholder=fin?"Ex.: 2.000.000":"Ex.: Abrir a minha academia";
+  $("#fn-propria").value=fin?(lerValor(g.propria)?lerValor(g.propria).toLocaleString("pt-BR"):""):g.propria||"";
+  desenharNiveis();abrirModal("#f-nivel","#fn-propria");
+}
+function desenharNiveis(){
+  const k=nivelArea,g=jogo(k),rec=recomendado(+E.perfil?.idade);
+  $("#fn-niveis").innerHTML=MODOS.map((m,i)=>`<button type="button" class="modo-op${i===nivelSel?" on":""}" data-n="${i}" style="--cor:${m.cor}" ${g.nivel!=null&&i<g.nivel?"disabled":""}>
+    <div style="flex:1"><b style="color:${m.cor}">${m.nome.toUpperCase()}</b><small>${esc(textoTeste(k,i))}</small></div>${i===rec?`<span class="rec">RECOMENDADO</span>`:""}</button>`).join("");
+  $$("#fn-niveis .modo-op").forEach(b=>b.onclick=()=>{nivelSel=+b.dataset.n;desenharNiveis()});
+  $("#fn-propria").disabled=g.nivel!=null&&nivelSel===g.nivel&&testeFeito(k); // meta já cumprida neste nível não muda
+}
+$("#fn-ok").onclick=()=>{
+  const k=nivelArea,g=jogo(k),propria=$("#fn-propria").value.trim();
+  if(nivelSel==null)return aviso("Escolha uma dificuldade");
+  if(nivelSel!==g.nivel&&!confirm(`Jogar ${AREAS[k].nome} no nível ${MODOS[nivelSel].nome}?\n\nDepois só dá para subir, nunca descer.`))return;
+  if(!$("#fn-propria").disabled)g.propria=k==="fin"?(lerValor(propria)?String(lerValor(propria)):""):propria;
+  g.nivel=nivelSel;if(k==="fin")E.tesouro.metaFinal=metaFin(); // a meta final do Tesouro acompanha a de Finanças
+  fechar();atualizar();
+};
+/* entrada: modo de jogo (com nível) ou personalizado */
+let nvSel=null;
+$("#mo-pers").onclick=()=>{E.comoJoga="personalizado";atualizar();tela("t-inicio");aviso("✍️ Modo personalizado: crie sua primeira meta no + NOVA")};
+$("#mo-jogo").onclick=()=>{nvSel=recomendado(+E.perfil?.idade);desenharNiveisEntrada();tela("t-niveis")};
+$("#nv-voltar").onclick=()=>tela("t-modo");
+function desenharNiveisEntrada(){
+  const rec=recomendado(+E.perfil?.idade);
+  $("#nv-nota").textContent=`${rec!=null?`Para ${E.perfil.idade} anos, o recomendado é o ${MODOS[rec].nome}. `:""}Toque num nível para ver as metas finais de cada área. Depois só dá para subir, nunca descer.`;
+  $("#nv-lista").innerHTML=MODOS.map((m,i)=>`<button type="button" class="modo-op${i===nvSel?" on":""}" data-nv="${i}" style="--cor:${m.cor}">
+    <div style="flex:1"><b style="color:${m.cor}">${m.nome.toUpperCase()}</b><small>💰 ${brl(TESTES.fin[i])} · 💪 ${esc(textoTeste("fis",i))}</small></div>${i===rec?`<span class="rec">RECOMENDADO</span>`:""}</button>
+    ${i===nvSel?`<div class="nv-det" style="--cor:${m.cor}">${Object.entries(AREAS).map(([k,a])=>`<p>${a.ic} <b>${a.nome}:</b> ${esc(textoTeste(k,i))}</p>`).join("")}
+      <button class="btn" data-jogar="${i}">JOGAR NO ${m.nome.toUpperCase()}</button></div>`:""}`).join("");
+  $$("[data-nv]").forEach(b=>b.onclick=()=>{nvSel=nvSel===+b.dataset.nv?null:+b.dataset.nv;desenharNiveisEntrada()});
+  $$("[data-jogar]").forEach(b=>b.onclick=()=>escolherNivel(+b.dataset.jogar));
+}
+function escolherNivel(i){ // o mesmo nível para todas as áreas (área que já estava acima continua acima)
+  Object.keys(AREAS).forEach(k=>{const g=jogo(k);if(g.nivel==null||g.nivel<i)g.nivel=i});
+  E.tesouro.metaFinal=metaFin();E.comoJoga="jogo";atualizar();tela("t-inicio");confete(60);
+  aviso(`🎮 Nível ${MODOS[i].nome}! Suas metas finais estão na aba JOGO`);
+}
+let placaArea=null;
+function formPlaca(k){placaArea=k;$("#fp-nome").value=jogo(k).placa||"";abrirModal("#f-placa","#fp-nome")}
+$("#fp-ok").onclick=()=>{jogo(placaArea).placa=$("#fp-nome").value.trim();fechar();atualizar()};
+$("#nav-jogo").onclick=$("#card-jogo").onclick=()=>tela("t-jogo");
+
+/* ========== vila: o sucesso aparece como casinhas e pessoas no fundo ========== */
+const VILA_CASAS=[[4,"#d98c5f"],[27,"#8fb3d9"],[151,"#e0c35c"],[176,"#b48fd9"],[381,"#7fc98f"]]; // [x, cor], só onde a casa grande e o boneco não cobrem
+const VILA_PESSOAS=[[10,"#ff6b5a"],[22,"#5ab0ff"],[34,"#ffd166"],[46,"#c38bff"],[152,"#4fd18b"],[163,"#ff8fa3"],[176,"#f7c948"],[188,"#9be7ff"],[384,"#ff6b5a"],[393,"#5ab0ff"]];
+function sucesso(){ // metas concluídas, testes cumpridos e rank do Tesouro
+  const feitas=E.missoes.filter(m=>m.feita).length,testes=Object.keys(AREAS).filter(testeFeito).length;
+  return feitas*2+testes*3+Math.max(0,rankAtual().i)*2;
+}
+function desenharVila(){
+  const s=sucesso(),nc=Math.min(VILA_CASAS.length,Math.floor(s/3)),np=Math.min(VILA_PESSOAS.length,s);
+  $("#vila").innerHTML=VILA_CASAS.slice(0,nc).map(([x,c])=>`<polygon points="${x-1},172 ${x+8},164 ${x+17},172" fill="#8a4b3a"/><rect x="${x}" y="172" width="16" height="9" fill="${c}"/><rect x="${x+6}" y="175" width="4" height="6" fill="#4a3a2a"/>`).join("")
+    +VILA_PESSOAS.slice(0,np).map(([x,c])=>`<rect x="${x}" y="181" width="4" height="4" fill="#e0a77c"/><rect x="${x}" y="185" width="4" height="6" fill="${c}"/>`).join("");
+  $("#ajuda").style.display=np?"":"none";$("#ajuda").textContent=`👥 AJUDANDO ${np} ${np===1?"PESSOA":"PESSOAS"}`;
+}
+
+/* ========== acontecimentos: coisas boas e ruins mexem nos pontos ========== */
+const EXEMPLOS={
+  bom:[["Ganhei um dinheiro extra",{fin:3,fel:1}],["Consegui um emprego ou promoção",{fin:5,fel:2}],["Dia incrível com quem eu amo",{fel:3}],["Passei numa prova",{int:3,fel:1}],["Bati um recorde no treino",{fis:3,fel:1}]],
+  ruim:[["Sofri um acidente",{fis:3,fel:2}],["Fiquei doente",{sau:3,fel:1}],["Perdi dinheiro ou fiz dívida",{fin:5,fel:1}],["Perdi o emprego",{fin:5,fel:3}],["Briga ou decepção",{fel:3}]]};
+let editEv=null,tipoEv="bom",ptsEv={}; // ptsEv guarda só o tamanho (0 a 50); o sinal vem do tipo
+const sinal=v=>(v>0?"+":"−")+Math.abs(v);
+const chipEfeito=(k,v)=>`<span class="efeito" style="background:${v>0?"#1f4a35":"#4a1f26"};color:${v>0?"#7dffb0":"#ff9a9a"}">${sinal(v)} ${AREAS[k].ic} ${AREAS[k].nome.toUpperCase()}</span>`;
+function desenharPontosEv(){
+  const s=tipoEv==="bom"?1:-1;
+  $("#fe-pts-lbl").textContent=s>0?"Pontos que você ganhou":"Pontos que você perdeu";
+  $("#fe-pontos").innerHTML=Object.entries(AREAS).map(([k,a])=>`<div class="ponto"><span style="color:${a.cor}">${a.ic} ${a.nome}</span>
+    <button type="button" data-pt="${k}" data-d="-1">−</button><b>${ptsEv[k]?sinal(ptsEv[k]*s):"0"}</b><button type="button" data-pt="${k}" data-d="1">+</button></div>`).join("");
+  $$("[data-pt]").forEach(b=>b.onclick=()=>{const k=b.dataset.pt;ptsEv[k]=Math.min(50,Math.max(0,(ptsEv[k]||0)+Number(b.dataset.d)));desenharPontosEv()});
+}
+function marcarTipoEv(t){
+  tipoEv=t;$$("#fe-tipo button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  $("#fe-exemplos").innerHTML=EXEMPLOS[t].map(([n],i)=>`<button type="button" data-ex="${i}">${n}</button>`).join("");
+  $$("[data-ex]").forEach(b=>b.onclick=()=>{const[n,ef]=EXEMPLOS[tipoEv][b.dataset.ex];$("#fe-nome").value=n;ptsEv={...ef};desenharPontosEv()});
+  desenharPontosEv();
+}
+$$("#fe-tipo button").forEach(b=>b.onclick=()=>marcarTipoEv(b.dataset.t));
+function formEvento(t,ev=null){editEv=ev;$("#fe-titulo").textContent=ev?"EDITAR ACONTECIMENTO":"NOVO ACONTECIMENTO";
+  $("#fe-nome").value=ev?.titulo||"";ptsEv=ev?Object.fromEntries(Object.entries(ev.efeitos).map(([k,v])=>[k,Math.abs(v)])):{};
+  marcarTipoEv(ev?ev.tipo:t);$("#fe-apagar").style.display=ev?"":"none";abrirModal("#f-evento","#fe-nome")}
+$("#fe-ok").onclick=()=>{const titulo=$("#fe-nome").value.trim();if(!titulo)return aviso("Conte o que aconteceu");
+  const s=tipoEv==="bom"?1:-1,efeitos=Object.fromEntries(Object.entries(ptsEv).filter(([,v])=>v>0).map(([k,v])=>[k,v*s]));
+  if(!Object.keys(efeitos).length)return aviso("Escolha a área e os pontos");
+  const novo=!editEv,d={titulo,tipo:tipoEv,efeitos};
+  if(editEv)Object.assign(editEv,d);else E.eventos.push({id:uid(),quando:hoje(),...d});
+  fechar();atualizar();if(novo&&s>0)confete(30);
+  aviso(Object.entries(efeitos).map(([k,v])=>`${sinal(v)} ${AREAS[k].nome}`).join(" · "))};
+$("#fe-apagar").onclick=()=>{if(!confirm("Apagar este acontecimento? Os pontos dele deixam de contar."))return;E.eventos=E.eventos.filter(x=>x!==editEv);fechar();atualizar()};
+function desenharEventos(){
+  $("#lista-eventos").innerHTML=E.eventos.slice().reverse().map(ev=>`<div class="quest"><div class="ic">${ev.tipo==="bom"?"😀":"😞"}</div><div style="flex:1">
+    <div class="t" style="font-size:14px">${esc(ev.titulo)}</div><div class="s">${dataBR(ev.quando)}</div>
+    <div>${Object.entries(ev.efeitos).map(([k,v])=>chipEfeito(k,v)).join("")}</div></div>
+    <button class="lapis" data-ev="${ev.id}" title="Editar">✏️</button></div>`).join("")||`<p class="nota">Nada registrado ainda.</p>`;
+  $$("[data-ev]").forEach(b=>b.onclick=()=>formEvento(null,E.eventos.find(x=>x.id===b.dataset.ev)));
+}
+$$("[data-novo]").forEach(b=>b.onclick=()=>formEvento(b.dataset.novo));
+$("#nav-eventos").onclick=()=>tela("t-eventos");
+
+/* ========== tutorial: mostra para que serve cada parte ========== */
+const primeiraAberta=()=>E.missoes.find(m=>!m.feita);
+const TOUR=[
+  {t:"BEM-VINDO 👋",x:"Vou te mostrar para que serve cada parte do Metas de Vida. Use PRÓXIMO e VOLTAR (ou as setas do teclado)."},
+  {sel:".cena",t:"SEU PERSONAGEM E SUA CASA",x:"Este é você no jogo. Ele muda com a sua vida: fica forte com o Físico, ganha livro com o Intelecto, auréola com a Fé e maçã com a Saúde. A casa começa velha, cresce quando você conclui a 1ª meta e vira castelo com coroa quando você vence nas Finanças. Quanto mais bem-sucedido você fica, mais casinhas e pessoas aparecem ao fundo: são as pessoas que o seu sucesso ajuda. Toque no personagem (ou em 📜 FICHA) para ver a ficha dele."},
+  {sel:"#humor",t:"HUMOR 🙂",x:"Mostra como o personagem está. Cumprir quests deixa feliz. Ficar dias parado, desistir de sonhos ou só trabalhar sem felicidade deixa triste, com nuvem de chuva e céu cinza. O motivo aparece embaixo da cena."},
+  {sel:"#nivel",t:"NÍVEL",x:"Sobe a cada 10 pontos que você ganha, em qualquer área."},
+  {sel:"#attrs",t:"ÁREAS DA VIDA",x:"Físico, Intelecto, Finanças, Faculdade, Felicidade, Fé e Saúde. Toda quest cumprida dá pontos para a área dela, e a barra enche."},
+  {sel:"#jogo-vida",t:"JOGO DA VIDA ⚖️",x:"Conciliar felicidade e dinheiro: esta barra só sobe quando as duas áreas sobem juntas."},
+  {sel:"#card-jogo",t:"METAS DO JOGO 🎮",x:"Uma meta final para cada área da vida. Na aba JOGO você toca num cartão e escolhe a dificuldade (de muito fácil a impossível) ou escreve a sua meta, e muda o nome na plaquinha 🪧. Cada área tem a sua dificuldade, e só dá para subir. Finanças enche sozinha pelo Tesouro; as outras você marca com CONSEGUI! (+10)."},
+  {sel:"#card-tesouro",t:"TESOURO 💰",x:"Seu rank de patrimônio, de E até SS. Toque aqui (ou no 💰 do menu) para cadastrar o que você tem, como dinheiro guardado ou uma casa, e ver a meta final e o desafio de R$ 100 milhões."},
+  {sel:"#lista-missoes > *",t:"METAS PRINCIPAIS",x:"Seus grandes objetivos. Cada uma tem quests (os passos) e um chefe final (o objetivo de verdade). 🔒 Depois de criada, uma meta não pode ser alterada: coloque com sabedoria."},
+  {sel:"#nova-missao",t:"+ NOVA",x:"Cria uma meta principal. Você escolhe pelos ícones para qual área vão os pontos dela."},
+  {sel:"#abrir-lixeira",t:"LIXEIRA DOS SONHOS 🗑️",x:"Se você desistir de uma meta, ela vem para cá e nunca mais volta. Cada desistência deixa o personagem mais triste."},
+  {sel:"#lista-quests",so:primeiraAberta,ir:()=>abrir(primeiraAberta().id),t:"QUESTS",x:"Dentro de uma meta ficam as quests. Aperte o botão para marcar: tarefa única (FEITO), diária (uma vez por dia) ou contagem (+1). O ✏️ edita a quest e o + QUEST cria outra."},
+  {sel:"#chefe",so:primeiraAberta,t:"CHEFE FINAL 👑",x:"Destrava quando todas as quests estão feitas. Aperte EU CONSEGUI! quando cumprir o objetivo de verdade: a meta vira troféu e sua casa evolui."},
+  {sel:"#desistir",so:primeiraAberta,t:"DESISTIR",x:`Joga a meta na Lixeira dos Sonhos. Antes de confirmar, o app mostra o que você perde: ${PONTOS.desistir} pontos da área da meta e uma cicatriz permanente no personagem. Não tem volta.`},
+  {sel:"#nav-eventos",t:"EVENTOS 📝",x:"Aconteceu algo bom ou ruim na vida? Registre aqui e diga quantos pontos ganhou ou perdeu em cada área. Ex.: um acidente tira Físico e Felicidade; um dinheiro extra soma Finanças. O personagem sente na hora."},
+  {sel:"nav",ir:()=>tela("t-inicio"),t:"MENU",x:()=>`Início, nova meta, eventos, jogo, tesouro e perfil. ${E.comoJoga?"Pronto! Agora é com você: sempre buscar melhorar a sua vida.":"Pronto! Agora escolha como você quer jogar: no modo de jogo (com níveis) ou no personalizado."} (O tutorial fica no link "ver tutorial", no fim da tela inicial.)`}
+];
+let passos=[],passo=0;
+const tourAberto=()=>$("#tour").classList.contains("on");
+function tutorial(){passos=TOUR.filter(p=>!p.so||p.so());passo=0;fechar();tela("t-inicio");$("#tour").classList.add("on");mostrarPasso()}
+function mostrarPasso(){
+  const p=passos[passo];p.ir?.();
+  $("#tour-t").textContent=p.t;$("#tour-x").textContent=typeof p.x==="function"?p.x():p.x;$("#tour-n").textContent=`${passo+1} de ${passos.length}`;
+  $("#tour-ant").style.visibility=passo?"":"hidden";$("#tour-prox").textContent=passo===passos.length-1?"COMEÇAR!":"PRÓXIMO";
+  (p.sel&&$(p.sel))?.scrollIntoView({block:"center"});
+  requestAnimationFrame(posicionar);
+}
+function posicionar(){
+  const p=passos[passo],el=p?.sel&&$(p.sel),luz=$("#tour-luz"),bal=$("#tour-balao");
+  if(!el){Object.assign(luz.style,{left:"50%",top:"40%",width:"0",height:"0"});bal.style.top="30%";return}
+  const r=el.getBoundingClientRect(),m=6,h=bal.offsetHeight,abaixo=r.bottom+m+12;
+  Object.assign(luz.style,{left:r.left-m+"px",top:r.top-m+"px",width:r.width+2*m+"px",height:r.height+2*m+"px"});
+  bal.style.top=(abaixo+h<innerHeight?abaixo:Math.max(8,r.top-m-12-h))+"px"; // balão embaixo; se não couber, em cima
+}
+function irPasso(d){const n=passo+d;if(n<0)return;if(n>=passos.length)return fimTour();passo=n;mostrarPasso()}
+function fimTour(){$("#tour").classList.remove("on");E.tutorial=1;salvar();irInicio()} // na primeira vez, segue para a escolha do modo
+$("#tour-prox").onclick=()=>irPasso(1);$("#tour-ant").onclick=()=>irPasso(-1);$("#tour-pular").onclick=fimTour;
+$("#ver-tour").onclick=e=>{e.preventDefault();tutorial()};
+addEventListener("resize",()=>tourAberto()&&posicionar());
+
+/* ========== teclado, janelas e sincronização ========== */
+document.addEventListener("keydown",e=>{
+  if(tourAberto()){if(e.key==="Escape")fimTour();else if(e.key==="ArrowRight")irPasso(1);else if(e.key==="ArrowLeft")irPasso(-1);return}
+  const mod=$(".modal.on");if(!mod)return;
+  if(e.key==="Escape")fechar();
+  else if(e.key==="Enter"&&e.target.tagName==="INPUT")mod.querySelector(".acoes .btn:last-child").click(); // Enter = botão principal
+});
+$$(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m&&!recemAberto("#"+m.id))fechar()})); // tocar fora fecha
+addEventListener("storage",e=>{if(e.key!==CHAVE)return;E=carregar();atual=atual&&E.missoes.find(m=>m.id===atual.id);if(!atual&&naTela("t-missao"))tela("t-inicio");redesenhar()}); // outra janela mudou os dados
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)redesenhar()}); // virou o dia com o app aberto: "FEITO HOJE" libera
+
+desenhar();irInicio();
+</script>
+</body>
+</html>
