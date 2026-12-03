@@ -1765,7 +1765,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     $("#lixo").setAttribute("transform",`translate(${CENA.lixeira.x*E2-9},${(CENA.lixeira.y-11)*E2+5})`);
     $("#lixo").style.pointerEvents="none";
     css.textContent+="#cena-nova canvas{width:100%;height:100%;display:block;image-rendering:pixelated;cursor:pointer}#m-velha,#m-casa,#m-castelo,#nuvem,#vila,#lixo>:not(text){display:none!important}"
-      +".cena,.cena.nublado{background:#5fb34a}.cena .selo{z-index:2;pointer-events:none}.cena.no-quarto{background:#0b0f1c}#fb-previa{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:8px 10px;background:#0004;border-radius:10px}#fb-previa:empty{display:none}#fb-previa canvas{image-rendering:pixelated}#fb-previa small{color:var(--mut)}";
+      +".cena,.cena.nublado{background:#5fb34a}.cena .selo{z-index:2;pointer-events:none}.cena.no-quarto{background:#0b0f1c}#fb-previa{margin:10px 0 4px}#fb-previa:empty{display:none}.fb-grade-t{font-size:12px;color:var(--mut);margin-bottom:6px}.fb-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fb-grade button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:92px;padding:6px 4px;background:#0004;border:2px solid #ffffff18;border-radius:10px;color:var(--ink);font:inherit;cursor:pointer}.fb-grade button.on{border-color:var(--ouro);background:#f7c94822}.fb-grade canvas{image-rendering:pixelated;max-width:100%}.fb-grade b{display:block;font-size:11px;line-height:1.2}.fb-grade small{display:block;font-size:10px;color:var(--mut)}";
     fundo.onclick=ev=>{
       const r=fundo.getBoundingClientRect(),x=(ev.clientX-r.left)*CENA.w/r.width,y=(ev.clientY-r.top)*CENA.h/r.height;
       const o=objetos().find(o=>o.acao&&x>=o.x0&&x<=o.x1&&y>=o.y0&&y<=o.y1);
@@ -1782,14 +1782,23 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     tela.onclick=ev=>abrirFicha(noClique(ev,tela,ultimas,6*K)?.id||null);
     carregando.then(laco);
   }
-  function previaBem(el,tipo,valor){ // no formulário do Tesouro: o desenho do bem pela faixa de valor
-    if(!(valor>0)){el.replaceChildren();return}
-    const f=faixa(tipo,valor),i=img[f.img],lista=CENA.faixas[grupo(tipo)],k=Math.max(1,Math.min(4,Math.floor(90/Math.max(i?.width||1,(i?.height||1)*1.2))));
-    const c=document.createElement("canvas");c.width=(i?.width||1)*k;c.height=(i?.height||1)*k;
-    const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;if(i)ctx.drawImage(i,0,0,c.width,c.height);
-    const ant=lista[lista.indexOf(f)-1],faixaTxt=f.ate==null?`acima de ${brl(ant.ate)}`:ant?`de ${brl(ant.ate)} a ${brl(f.ate)}`:`até ${brl(f.ate)}`;
-    const t=document.createElement("div");t.innerHTML=`<b>${esc(f.nome)}</b><br><small>${faixaTxt}${grupo(tipo)==="din"?" · somando dinheiro, investimentos e outros":""}</small>`;
-    el.replaceChildren(c,t);
+  // no formulário do Tesouro: quadradinhos com todas as faixas do tipo escolhido (pedido do dono, 03/12);
+  // a faixa do valor digitado fica marcada e tocar num quadradinho põe um valor daquela faixa
+  const faixaTxt=(lista,f)=>{const ant=lista[lista.indexOf(f)-1];return f.ate==null?`acima de ${brl(ant.ate)}`:ant?`até ${brl(f.ate)}`:`até ${brl(f.ate)}`};
+  const valorDaFaixa=(lista,f)=>f.ate??lista[lista.length-2].ate*2.5; // a última faixa não tem teto: 2,5 vezes a anterior
+  function previaBem(el,tipo,valor,escolher){
+    const lista=CENA.faixas[grupo(tipo)],marcada=valor>0?faixa(tipo,valor):null;
+    const titulo=document.createElement("div");titulo.className="fb-grade-t";
+    titulo.textContent=grupo(tipo)==="din"?"💵 Dinheiro, investimentos e outros (somados) viram:":grupo(tipo)==="vei"?"🚗 Escolha o veículo pelo valor:":"🏠 Escolha o imóvel pelo valor:";
+    const grade=document.createElement("div");grade.className="fb-grade";
+    for(const f of lista){
+      const i=img[f.img],b=document.createElement("button");b.type="button";if(f===marcada)b.className="on";
+      const c=document.createElement("canvas"),k=Math.max(1,Math.floor(Math.min(88/(i?.width||1),56/(i?.height||1))));
+      c.width=(i?.width||1)*k;c.height=(i?.height||1)*k;const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;if(i)ctx.drawImage(i,0,0,c.width,c.height);
+      const t=document.createElement("span");t.innerHTML=`<b>${esc(f.nome)}</b><small>${faixaTxt(lista,f)}</small>`;
+      b.append(c,t);b.onclick=()=>escolher&&escolher(valorDaFaixa(lista,f));grade.append(b);
+    }
+    el.replaceChildren(titulo,grade);
   }
   function selo(v){ // o selo da moradia diz onde o personagem está
     $(".cena").classList.toggle("no-quarto",lugar==="quarto");if(lugar==="quarto")$("#ajuda").style.display="none";
@@ -1822,7 +1831,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   }
   return{
     atualizar(v){p={...v.personagem};cv=v;desenharCena();cenaPronta.then(()=>{trocarLugar();desenharFundo();selo(v)})},
-    previaBem:(el,tipo,valor)=>cenaPronta.then(()=>previaBem(el,tipo,valor)),
+    previaBem:(el,tipo,valor,escolher)=>cenaPronta.then(()=>previaBem(el,tipo,valor,escolher)),
     pular(){puloInicio=performance.now();const a=SPRITES.personagem.animacoes.pulo;puloAte=puloInicio+1000*a.quadros.length/a.fps},
     avatar
   };
@@ -2049,7 +2058,7 @@ $("#fb-tipo").innerHTML=Object.entries(TIPOS_BEM).map(([k,v])=>`<option value="$
 function formBem(b=null){editB=b;$("#fb-titulo").textContent=b?"EDITAR BEM":"NOVO BEM";
   $("#fb-nome").value=b?.nome||"";$("#fb-tipo").value=b?.tipo||"din";$("#fb-valor").value=b?b.valor.toLocaleString("pt-BR"):"";
   $("#fb-apagar").style.display=b?"":"none";previaBem();abrirModal("#f-bem","#fb-nome")}
-function previaBem(){if(Novo)Novo.previaBem($("#fb-previa"),$("#fb-tipo").value,lerValor($("#fb-valor").value))}
+function previaBem(){if(Novo)Novo.previaBem($("#fb-previa"),$("#fb-tipo").value,lerValor($("#fb-valor").value),v=>{$("#fb-valor").value=v.toLocaleString("pt-BR");previaBem()})} // tocar num quadradinho põe o valor da faixa (dá para ajustar depois)
 $("#fb-valor").addEventListener("input",previaBem);$("#fb-tipo").addEventListener("change",previaBem);
 $("#fb-ok").onclick=()=>{const nome=$("#fb-nome").value.trim(),valor=lerValor($("#fb-valor").value);
   if(!nome)return aviso("Dê um nome ao bem");if(!valor)return aviso("Informe o valor");
