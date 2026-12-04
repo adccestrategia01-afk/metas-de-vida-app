@@ -435,7 +435,7 @@
   <h3>🪟 O MUNDO LÁ FORA</h3>
   <div id="fj-moldura"><canvas id="fj-vista"></canvas><div id="fj-cadeado">🔒</div></div>
   <p class="s" style="margin:0 0 10px">O mundo lá fora <b>só fica liberado quando você comprar uma casa</b>. Cadastre seu imóvel no 💰 TESOURO e o personagem sai do quarto para andar por aqui.</p>
-  <div class="acoes"><button class="btn sec" id="fj-ok" data-fechar>OK</button><button class="btn" id="fj-tesouro">💰 TESOURO</button></div>
+  <div class="acoes"><button class="btn sec" id="fj-som" type="button" title="Música lo-fi" aria-label="Ligar ou desligar a música" style="flex:0 0 52px;font-size:20px;padding:0">🔊</button><button class="btn sec" id="fj-ok" data-fechar>OK</button><button class="btn" id="fj-tesouro">💰 TESOURO</button></div>
 </div></div>
 
 <!-- formulário de dificuldade de uma meta do jogo -->
@@ -2125,14 +2125,14 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
       $("#f-janela h3").textContent=`🪟 ${S.nome.toUpperCase()} · ${{dia:"DE DIA",tarde:"FIM DE TARDE",aurora:"AMANHECENDO",noite:"DE NOITE"}[F.nome]}`;
       $("#fj-cadeado").style.display="none";$("#fj-tesouro").style.display="none";
       $("#f-janela .s").textContent=`Da janela dá para ver ${V.nome}. A vista muda com a hora do dia: de noite acendem as luzes.`;
-      abrirModal("#f-janela","#fj-ok");return}
+      abrirModal("#f-janela","#fj-ok");Musica.tocar();$("#fj-som").textContent=localStorage.getItem("metas-sem-musica")?"🔇":"🔊";return}
     c.width=CENA.w;c.height=CENA.h;c.style.filter="";$("#f-janela h3").textContent="🪟 O MUNDO LÁ FORA";
     ctx.drawImage(img.fundo,0,0);
     for(const o of objetos("mundo",CASA))ctx.drawImage(img[o.img],o.x0,o.y0);
     if(fase().nome==="noite"){ctx.fillStyle="rgba(10,16,52,.52)";ctx.fillRect(0,0,CENA.w,CENA.h)}
     $("#fj-cadeado").style.display=dentro?"none":"";$("#fj-tesouro").style.display=dentro?"none":"";
     $("#f-janela .s").innerHTML=dentro?"Essa é a sua cidade. Para voltar para ela, toque embaixo da tela para sair pela porta.":"O mundo lá fora <b>só fica liberado quando você comprar uma casa</b>. Cadastre seu imóvel no 💰 TESOURO e o personagem sai do quarto para andar por aqui.";
-    abrirModal("#f-janela","#fj-ok");
+    abrirModal("#f-janela","#fj-ok");Musica.tocar();$("#fj-som").textContent=localStorage.getItem("metas-sem-musica")?"🔇":"🔊";
   }
   function trocarLugar(){ // mundo ou quarto, conforme a resposta do perfil
     if(!noMundo())dentro=false;const novo=noMundo()&&!dentro?"mundo":"quarto";if(novo===lugar)return;
@@ -2141,7 +2141,67 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     voltar=null;posicionarBoneco();
     $("#lixo").style.display=lugar==="mundo"?"":"none"; // no quarto o número fica no aviso da lixeira
   }
-  function laco(){const agora=performance.now();
+  /* Lo-fi da janela (pedido do dono, 04/12): música original, feita na hora pelo navegador (Web Audio), sem arquivo.
+     Clima de piano melancólico de anime: lá menor com acordes de 9ª e um Mi7(b9) tenso, 64 bpm, 16 compassos = 1 minuto em loop,
+     baixo, bateria boom-bap com swing, chiado de vinil e o som abafado de fita. Toca enquanto a tela da janela está aberta. */
+  const Musica=(()=>{
+    let ac=null,mestre=null,piano=null,lfo=null,timer=null,proxima=0,passo=0,tocando=false,vinil=null;
+    const BPM=64,COL=60/BPM/2,PASSOS=16*8,hz=m=>440*Math.pow(2,(m-69)/12);
+    const A=[[45,[57,60,64,67,71]],[41,[53,57,60,64]],[38,[50,53,57,60,64]],[40,[52,56,59,62,65]]]; // Lá m9, Fá7M, Ré m9, Mi7(b9)
+    const B=[[36,[55,59,60,64]],[47,[55,59,62,67]],[45,[55,57,60,64]],[41,[52,57,59,64]]]; // Dó7M, Sol/Si, Lá m7, Fá7M(#11)
+    const ACORDES=[...A,...A,...B,...A];
+    const MELODIA=[ // por compasso: [colcheia, nota, duração em colcheias]
+      [[0,76,2],[2,74,1],[3,72,3],[6,71,2]],[[1,72,1],[2,69,4]],[[0,77,2],[2,76,1],[3,74,2],[5,72,3]],[[0,71,2],[2,68,2],[4,77,4]],
+      [[0,76,1],[1,79,2],[3,76,1],[4,74,4]],[[2,72,2],[4,69,2],[6,72,2]],[[0,74,3],[3,72,1],[4,69,4]],[[0,68,2],[2,71,2],[4,74,2],[6,76,2]],
+      [[0,79,4],[4,76,4]],[[0,74,3],[3,71,1],[4,74,4]],[[0,72,2],[2,76,2],[4,79,2],[6,81,2]],[[0,83,6]],
+      [[0,76,2],[2,74,1],[3,72,3],[6,71,2]],[[1,72,1],[2,69,4]],[[0,77,2],[2,76,1],[3,74,2],[5,72,3]],[[0,71,2],[2,68,2],[4,64,4]]];
+    function ruido(seg,f){const b=ac.createBuffer(1,ac.sampleRate*seg,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=f(i);return b}
+    function montar(){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      mestre=ac.createGain();mestre.gain.value=0;
+      const fita=ac.createBiquadFilter();fita.type="lowpass";fita.frequency.value=2300;fita.Q.value=.6; // som abafado de fita
+      const comp=ac.createDynamicsCompressor();mestre.connect(fita).connect(comp).connect(ac.destination);
+      piano=ac.createGain();piano.gain.value=.55;piano.connect(mestre);
+      lfo=ac.createGain();lfo.gain.value=9;const o=ac.createOscillator();o.frequency.value=.45;o.connect(lfo);o.start(); // "wow" da fita
+      const v=ac.createBufferSource();v.buffer=ruido(3,i=>(Math.random()<.0007?(Math.random()-.5)*1.6:0)+(Math.random()-.5)*.025);v.loop=true; // chiado de vinil
+      vinil=ac.createGain();vinil.gain.value=.35;const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=900;v.connect(hp).connect(vinil).connect(mestre);v.start();
+    }
+    function nota(m,t,dur,vel){
+      const g=ac.createGain(),f=hz(m),fim=t+dur+1.4;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.006);g.gain.exponentialRampToValueAtTime(vel*.3,t+.3);g.gain.exponentialRampToValueAtTime(.0001,fim);
+      for(const [tipo,mult,vol] of [["triangle",1,1],["sine",2,.22],["sine",.5,.18]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type=tipo;o.frequency.value=f*mult;o.detune.value=(Math.random()-.5)*6;lfo.connect(o.detune);
+        og.gain.value=vol;o.connect(og).connect(g);o.start(t);o.stop(fim)}
+      g.connect(piano)}
+    function bumbo(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);
+      g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.38);o.connect(g).connect(mestre);o.start(t);o.stop(t+.4)}
+    let bufRuido=null;
+    function chiadinho(t,dur,freq,tipo,vol){bufRuido=bufRuido||ruido(1,()=>Math.random()*2-1);const n=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+      n.buffer=bufRuido;fl.type=tipo;fl.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(g).connect(mestre);n.start(t);n.stop(t+dur+.02)}
+    function caixa(t){chiadinho(t,.2,1700,"bandpass",.5);const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=190;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(mestre);o.start(t);o.stop(t+.12)}
+    function chimbal(t,forte){chiadinho(t,forte?.06:.035,7500,"highpass",forte?.16:.09)}
+    function baixo(m,t,dur){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=hz(m);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.42,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(mestre);o.start(t);o.stop(t+dur+.05)}
+    function tocarPasso(p,t){
+      const comp=Math.floor(p/8),c=p%8,[raiz,acorde]=ACORDES[comp],sw=c%2?COL*.2:0,T=t+sw;
+      if(c===0)acorde.forEach((m,i)=>nota(m,T+i*.022,COL*6,.11-i*.008)); // acorde dedilhado devagar
+      if(c===5)acorde.slice(-3).forEach((m,i)=>nota(m,T+i*.015,COL*2,.06));
+      for(const [e,m,d] of MELODIA[comp])if(e===c)nota(m,T,COL*d,.16);
+      if(c===0)baixo(raiz,T,COL*3.5);if(c===4)baixo(raiz+(comp%4===3?0:7),T,COL*3);
+      if(comp>=2){ // a bateria entra no 3º compasso
+        if((c===0||c===5)&&comp!==11)bumbo(T);if(c===2||c===6)caixa(T);chimbal(T,c%2===0);
+        if(comp===11&&c===7)caixa(T+COL*.5)}
+    }
+    function agenda(){while(proxima<ac.currentTime+.6){tocarPasso(passo,proxima);proxima+=COL;passo=(passo+1)%PASSOS}timer=setTimeout(agenda,150)}
+    return{
+      preparar(){if(!ac)montar();if(ac.state!=="running")ac.resume()}, // chamado no toque (o celular só libera som depois de um toque)
+      tocar(){if(localStorage.getItem("metas-sem-musica"))return;this.preparar();if(tocando)return;tocando=true;
+        proxima=ac.currentTime+.15;passo=0;mestre.gain.cancelScheduledValues(ac.currentTime);mestre.gain.setValueAtTime(0,ac.currentTime);mestre.gain.linearRampToValueAtTime(.8,ac.currentTime+1.5);agenda()},
+      parar(){if(!tocando)return;tocando=false;clearTimeout(timer);const t=ac.currentTime;mestre.gain.cancelScheduledValues(t);mestre.gain.setValueAtTime(mestre.gain.value,t);mestre.gain.linearRampToValueAtTime(0,t+.8)},
+      tocando:()=>tocando,
+      alternar(){if(localStorage.getItem("metas-sem-musica")){localStorage.removeItem("metas-sem-musica");this.tocar()}else{localStorage.setItem("metas-sem-musica","1");this.parar()}return!localStorage.getItem("metas-sem-musica")}
+    }})();
+  function laco(){const agora=performance.now();if(Musica.tocando()&&!$("#f-janela").classList.contains("on"))Musica.parar();
     if(!document.hidden){mover(agora);desenharCena(agora);if(cv?.ceu.chuva&&lugar==="mundo"||dentro||faseDesenhada&&fase().nome!==faseDesenhada)desenharFundo(agora);
       if(janelaAberta&&$("#f-janela").classList.contains("on")){const c=$("#fj-vista");pintarVista(c.getContext("2d"),janelaAberta,agora)}else janelaAberta=null}
     setTimeout(laco,andando?40:80)} // ~25 quadros por segundo andando, ~12 parado; parado com a aba escondida
@@ -2159,7 +2219,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
       const J=Q().janela,naJanela=lugar==="quarto"&&x>=J.x0&&x<=J.x1&&y<=J.ponto.y+4;
       const viz=lugar==="mundo"?vizinha(x,y):null,saida=viz&&naBorda(viz,x,y); // a borda vale mais que uma casa encostada nela
       const porta=dentro&&y>=limites()[3]-8;
-      if(porta)irPara(x,limites()[3],sairDeCasa);else if(saida)irPara(saida.x,saida.y,()=>atravessar(viz));else if(o)irPara((o.x0+o.x1)/2,o.y1+4,o.acao);else if(naJanela)irPara(J.ponto.x,J.ponto.y,olharJanela);else irPara(x,y);
+      if(porta)irPara(x,limites()[3],sairDeCasa);else if(saida)irPara(saida.x,saida.y,()=>atravessar(viz));else if(o)irPara((o.x0+o.x1)/2,o.y1+4,o.acao);else if(naJanela){Musica.preparar();irPara(J.ponto.x,J.ponto.y,olharJanela)}else irPara(x,y);
     };
     cenaPronta.then(()=>desenharFundo());
   }
@@ -2224,6 +2284,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     if(marcas.some(m=>m.id)){c.style.cursor="pointer";c.onclick=ev=>{const a=noClique(ev,c,alvos,5*k);if(a){cicSel=cicSel===a.id?null:a.id;desenharFicha()}}}
   }
   return{
+    musica:()=>Musica.alternar(), // botão 🔊 da tela da janela
     atualizar(v){p={...v.personagem};cv=v;desenharCena();cenaPronta.then(()=>{trocarLugar();desenharFundo();selo(v)})},
     previaBem:(el,tipo,valor,escolher)=>cenaPronta.then(()=>previaBem(el,tipo,valor,escolher)),
     pular(){puloInicio=performance.now();const a=SPRITES.personagem.animacoes.pulo;puloAte=puloInicio+1000*a.quadros.length/a.fps},
@@ -2467,6 +2528,7 @@ $("#ed-meta").onclick=()=>{$("#fmeta-valor").value=E.tesouro.metaFinal.toLocaleS
 $("#fmeta-ok").onclick=()=>{const v=lerValor($("#fmeta-valor").value);if(!v)return aviso("Informe a meta");E.tesouro.metaFinal=v;fechar();atualizar()};
 $("#novo-bem").onclick=()=>formBem();
 $("#nav-tesouro").onclick=$("#card-tesouro").onclick=()=>{tela("t-tesouro");dica("tesouro","💡 Cadastre o que você tem (dinheiro, casa, prédio, carro). Cada bem aparece no mapa da cidade, e o patrimônio sobe o seu rank.")};
+$("#fj-som").onclick=e=>{e.stopPropagation();$("#fj-som").textContent=Novo&&Novo.musica()?"🔊":"🔇"};
 $("#fj-tesouro").onclick=()=>{fechar();tela("t-tesouro")};
 
 /* ========== metas do jogo: uma meta final por área, cada uma com a sua dificuldade ========== */
