@@ -77,6 +77,7 @@
   #fl-novo{margin-top:10px;border-top:1px solid #ffffff1a;padding-top:10px}#fl-novo summary{cursor:pointer;font-weight:700;color:#f7c948;font-size:13px}
   .fl-tipos{display:flex;gap:8px;margin-top:10px}.fl-tipos button{flex:1;padding:10px;border-radius:8px;border:2px solid #ffffff22;background:none;color:inherit;font-weight:700;cursor:pointer}
   .fl-tipos button.on{border-color:#f7c948;background:#f7c94822}
+  #fm-area button{position:relative}#fm-area button[data-ordem]:not([data-ordem=""])::after{content:attr(data-ordem);position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#f7c948;color:#141a2e;font-size:11px;font-weight:800;display:grid;place-items:center}
   .folha{background:var(--bg);width:100%;max-width:420px;border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:90vh;overflow:auto}
   .folha h3{font-family:Silkscreen;font-size:14px;margin-bottom:12px}
   label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
@@ -381,7 +382,7 @@
 <div class="modal" id="f-missao"><div class="folha">
   <h3>NOVA MISSÃO PRINCIPAL</h3>
   <label>Nome da missão</label><input id="fm-nome" placeholder="Ex.: Comprar meu primeiro carro">
-  <label>Para onde vão os pontos desta meta</label><div class="areas-pick" id="fm-area"></div>
+  <label>Para onde vão os pontos desta meta <small>(toque em até 3 áreas)</small></label><div class="areas-pick" id="fm-area"></div>
   <div id="fm-alvo-box" style="display:none"><label>Valor do sonho em R$ (opcional)</label><input id="fm-alvo" inputmode="decimal" placeholder="Ex.: 100.000.000"></div>
   <label>Ícone (opcional)</label><input id="fm-ic" placeholder="🚗">
   <label>Chefe final (o objetivo real)</label><input id="fm-chefe" placeholder="Ex.: Carro na garagem">
@@ -510,7 +511,7 @@
   <div class="areas-pick varias" id="fd-areas"></div>
   <label>⏰ Lembrete do check-in</label>
   <select id="fd-hora"><option value="">Sem lembrete</option><option value="07:00">Todo dia às 7h</option><option value="08:00">Todo dia às 8h</option><option value="09:00">Todo dia às 9h</option><option value="12:00">Todo dia às 12h</option><option value="18:00">Todo dia às 18h</option><option value="19:00">Todo dia às 19h</option><option value="20:00">Todo dia às 20h</option><option value="21:00">Todo dia às 21h</option><option value="22:00">Todo dia às 22h</option></select>
-  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fd-ok">FEITO!</button></div>
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fdia-ok">FEITO!</button></div>
 </div></div>
 
 <script>
@@ -606,15 +607,16 @@ Object.assign(Regras,{
 (()=>{
 const R=Regras,{PONTOS}=R;
 const pq=q=>Math.min(1,q.prog/q.alvo);
+const areasDe=m=>Array.isArray(m.areas)&&m.areas.length?m.areas:[m.area]; // meta com mais de uma área (04/12): a primeira é a principal
 const pm=m=>m.quests.length?m.quests.reduce((a,q)=>a+pq(q),0)/m.quests.length:0;
 const feitaHoje=(q,dia)=>q.tipo==="diaria"&&q.ultimo===dia;
 function registrarAtividade(E,dia){if(E.atividade.at(-1)!==dia)E.atividade=[...E.atividade,dia].slice(-366)}
 function chefePronto(E,m){const pat=R.patrimonio(E);return(m.quests.length>0||m.alvo>0)&&(!m.quests.length||pm(m)>=1)&&(!m.alvo||pat>=m.alvo)}
 Object.assign(R,{
-  pq,pm,feitaHoje,registrarAtividade,chefePronto,
+  pq,pm,areasDe,MAX_AREAS:3,feitaHoje,registrarAtividade,chefePronto,
   pontos(E){ // pontos de verdade: quests + acontecimentos (bons somam, ruins tiram) − sonhos desistidos, nunca abaixo de 0
     const p={...E.xp};E.eventos.forEach(ev=>{for(const k in ev.efeitos)p[k]+=ev.efeitos[k]});
-    E.desistidos.forEach(x=>{if(x.area in p)p[x.area]-=x.perda||0}); // cada sonho desistido tira pontos da área dele
+    E.desistidos.forEach(x=>areasDe(x).forEach(k=>{if(k in p)p[k]-=x.perda||0})); // cada sonho desistido tira pontos de cada área dele
     for(const k in p)p[k]=Math.max(0,p[k]);return p},
   somaXP:x=>Object.values(x).reduce((a,b)=>a+b,0),
   nivel:total=>1+Math.floor(total/10), // sobe a cada 10 pontos
@@ -625,7 +627,7 @@ Object.assign(R,{
     E.xp[q.area]+=q.tipo==="unica"?PONTOS.unica:PONTOS.repetida;registrarAtividade(E,dia);return true},
   vencerChefe(E,m,dia){ // devolve true se venceu
     if(m.feita||!chefePronto(E,m))return false;
-    m.feita=true;E.xp[m.area]+=PONTOS.chefe;registrarAtividade(E,dia);return true}
+    m.feita=true;areasDe(m).forEach(k=>E.xp[k]+=PONTOS.chefe);registrarAtividade(E,dia);return true} // cada área da meta ganha os pontos do chefe
 });
 })();
 /* ---- src/regras/humor.js ---- */
@@ -697,11 +699,11 @@ const R=Regras;
 const proximaCicatriz=E=>E.desistidos.reduce((a,x)=>Math.max(a,x.cicatriz+1),0);
 Object.assign(R,{
   proximaCicatriz,
-  historiaCicatriz:x=>`${x.titulo} · desistido em ${R.dataBR(x.quando)} · ${x.perda?`−${x.perda} pontos de ${R.AREAS[x.area].nome}`:"sem perda de pontos"}`,
+  historiaCicatriz:x=>`${x.titulo} · desistido em ${R.dataBR(x.quando)} · ${x.perda?`−${x.perda} pontos de ${R.areasDe(x).map(k=>R.AREAS[k].nome).join(" e ")}`:"sem perda de pontos"}`,
   desistir(E,id,dia){ // devolve o registro, ou null se não dá (não existe, já concluída ou já desistida: clique duplo)
     const m=E.missoes.find(x=>x.id===id);
     if(!m||m.feita||E.desistidos.some(x=>x.id===m.id))return null;
-    const reg={id:m.id,titulo:m.titulo,ic:m.ic,area:m.area,alvo:m.alvo||0,quando:dia,prog:Math.round(R.progM(E,m)*1000)/10,perda:R.PONTOS.desistir,cicatriz:proximaCicatriz(E)};
+    const reg={id:m.id,titulo:m.titulo,ic:m.ic,area:m.area,areas:[...R.areasDe(m)],alvo:m.alvo||0,quando:dia,prog:Math.round(R.progM(E,m)*1000)/10,perda:R.PONTOS.desistir,cicatriz:proximaCicatriz(E)};
     E.desistidos.push(reg);E.missoes=E.missoes.filter(x=>x!==m);return reg}
 });
 })();
@@ -721,11 +723,12 @@ R.migrar=function(d,dia=R.hoje()){ // d = o que veio do localStorage (já lido c
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};r.checkins=obj(d.checkins);r.historico=obj(d.historico); // check-ins e fotos do dia (04/12)
   r.biblioteca=Array.isArray(d.biblioteca)?d.biblioteca.filter(x=>x&&typeof x==="object"&&x.titulo).map(x=>({id:x.id||R.uid(),tipo:x.tipo==="curso"?"curso":"livro",titulo:String(x.titulo),autor:String(x.autor||""),dia:/^\d{4}-\d{2}-\d{2}$/.test(x.dia||"")?x.dia:r.criado})):[]; // livros e cursos (04/12)
   const okA=k=>AREAS[k]?k:"int";
-  r.missoes.forEach(m=>{m.area=okA(m.area);if(!Array.isArray(m.quests))m.quests=[];m.quests.forEach(q=>{q.area=okA(q.area);q.alvo=Math.max(1,+q.alvo||1);q.prog=+q.prog||0})});
+  const okAs=x=>{const l=[...new Set([x.area,...(Array.isArray(x.areas)?x.areas:[])].filter(k=>AREAS[k]))].slice(0,3);x.areas=l.length?l:[x.area]}; // várias áreas (04/12), a principal primeiro
+  r.missoes.forEach(m=>{m.area=okA(m.area);okAs(m);if(!Array.isArray(m.quests))m.quests=[];m.quests.forEach(q=>{q.area=okA(q.area);q.alvo=Math.max(1,+q.alvo||1);q.prog=+q.prog||0})});
   r.eventos.forEach(ev=>{ev.efeitos=Object.fromEntries(Object.entries(ev.efeitos||{}).filter(([k,v])=>AREAS[k]&&+v).map(([k,v])=>[k,+v]))});
   const usados=new Set(r.desistidos.map(x=>x.cicatriz).filter(Number.isInteger));let livre=0;
   r.desistidos.forEach((x,i)=>{ // versões antigas: sem id, sem perda de pontos e sem cicatriz
-    if(!x.id)x.id="antigo-"+i;x.area=okA(x.area);if(!x.quando)x.quando=r.criado;if(typeof x.perda!=="number")x.perda=0;
+    if(!x.id)x.id="antigo-"+i;x.area=okA(x.area);okAs(x);if(!x.quando)x.quando=r.criado;if(typeof x.perda!=="number")x.perda=0;
     if(!Number.isInteger(x.cicatriz)){while(usados.has(livre))livre++;x.cicatriz=livre;usados.add(livre)}});
   if(Number.isInteger(d.modo)&&MODOS[d.modo]&&!d.jogo)Object.keys(AREAS).forEach(k=>r.jogo[k]={nivel:d.modo,opcao:d.opcaoTeste?.[k]||0,placa:"",propria:""}); // versão antiga: um modo só para tudo
   delete r.modo;delete r.opcaoTeste;
@@ -806,7 +809,7 @@ function personagemVisual(x,perfil,h,desistidos){
 function estadoVisual(E,dia=R.hoje()){
   const x=R.pontos(E),total=R.somaXP(x);
   const h=R.calcHumor(E,x,dia);
-  const feitas=E.missoes.filter(m=>m.feita),castelo=feitas.some(m=>m.area==="fin")||R.rankAtual(R.patrimonio(E)).i>=R.RANK_CASTELO;
+  const feitas=E.missoes.filter(m=>m.feita),castelo=feitas.some(m=>R.areasDe(m).includes("fin"))||R.rankAtual(R.patrimonio(E)).i>=R.RANK_CASTELO;
   const s=R.sucesso(E);
   return{
     pontos:x,total,nivel:R.nivel(total),
@@ -1914,8 +1917,16 @@ function atualizar(){Regras.fotografar(E,hoje());salvar();redesenhar()} // a fot
 // escolha de área por ícones (missão e quest usam o mesmo componente)
 const opcoesArea=Object.entries(AREAS).map(([k,a])=>`<button type="button" data-area="${k}" style="--cor:${a.cor}"><span>${a.ic}</span>${a.nome.toUpperCase()}</button>`).join("");
 const areaDe=sel=>$(sel).dataset.valor;
-const marcarArea=(sel,k)=>{$(sel).dataset.valor=k;$$(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset.area===k));if(sel==="#fm-area")$("#fm-alvo-box").style.display=k==="fin"?"":"none"};
-["#fm-area","#fq-area"].forEach(sel=>{$(sel).innerHTML=opcoesArea;$$(sel+" button").forEach(b=>b.onclick=()=>marcarArea(sel,b.dataset.area))});
+const marcarArea=(sel,k)=>{$(sel).dataset.valor=k;$$(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset.area===k))};
+// meta com várias áreas (pedido do dono, 04/12): até 3; a primeira tocada é a principal (dá o ícone); sempre fica pelo menos uma
+let fmAreas=["int"];
+const areasMeta=()=>[...fmAreas];
+function marcarAreasMeta(l){fmAreas=l;$$("#fm-area button").forEach(b=>{const i=l.indexOf(b.dataset.area);b.classList.toggle("on",i>=0);b.dataset.ordem=i>=0?i+1:""});
+  $("#fm-alvo-box").style.display=l.includes("fin")?"":"none"}
+$("#fm-area").innerHTML=opcoesArea;$$("#fm-area button").forEach(b=>b.onclick=()=>{const k=b.dataset.area;
+  if(fmAreas.includes(k)){if(fmAreas.length>1)marcarAreasMeta(fmAreas.filter(x=>x!==k))}
+  else if(fmAreas.length>=Regras.MAX_AREAS)aviso(`No máximo ${Regras.MAX_AREAS} áreas por meta`);else marcarAreasMeta([...fmAreas,k])});
+$("#fq-area").innerHTML=opcoesArea;$$("#fq-area button").forEach(b=>b.onclick=()=>marcarArea("#fq-area",b.dataset.area));
 
 /* ========== perfil ========== */
 let gen="m";
@@ -2373,7 +2384,7 @@ function desenhar(){ // só desenha: o que desenhar vem de estadoVisual() (src/v
 }
 const subMissao=m=>m.feita?"CONCLUÍDA":m.alvo?`${brl(patrimonio())} de ${brl(m.alvo)}${m.quests.length?` · ${Math.round(pm(m)*100)}% das quests`:""}`:Math.round(pm(m)*100)+"% das quests";
 const cardMissao=(m,extra="")=>`<div class="missao" data-id="${m.id}"><div class="ic">${m.feita?"🏆":esc(m.ic||"⭐")}</div>
-  <div style="flex:1"><div class="t">${esc(m.titulo)}</div><div class="s">${tagArea(m.area)} ${subMissao(m)}</div>
+  <div style="flex:1"><div class="t">${esc(m.titulo)}</div><div class="s">${Regras.areasDe(m).map(tagArea).join(" ")} ${subMissao(m)}</div>
   <div class="prog"><i style="width:${m.feita?100:progM(m)*100}%"></i></div></div>${extra}</div>`;
 function listaMissoes(){
   $("#lista-missoes").innerHTML=E.missoes.map(m=>cardMissao(m)).join("")||`<p class="nota">Nenhuma missão ainda. Crie a primeira no "+ NOVA".</p>`;
@@ -2414,7 +2425,7 @@ function marcar(qid){
 function vencerChefe(){
   const antes=E.missoes.filter(m=>m.feita);
   if(!Regras.vencerChefe(E,atual,hoje()))return;
-  const virouCastelo=atual.area==="fin"&&!antes.some(m=>m.area==="fin");
+  const temFin=m=>Regras.areasDe(m).includes("fin"),virouCastelo=temFin(atual)&&!antes.some(temFin);
   confete(90);aviso(virouCastelo?"👑 VOCÊ CONSTRUIU SEU CASTELO!":antes.length===0?"🏡 SUA CASA CRESCEU!":"🏆 MISSÃO CONCLUÍDA!");
   atualizar();
   setTimeout(()=>{if(naTela("t-missao"))tela("t-inicio");if(Novo)return Novo.pular();const b=$("#boneco");b.classList.remove("pulo");void b.getBBox();b.classList.add("pulo")},1300);
@@ -2426,12 +2437,12 @@ const fechar=()=>$$(".modal").forEach(x=>x.classList.remove("on"));
 const abrirModal=(id,foco)=>{const m=$(id);m.dataset.aberto=Date.now();m.classList.add("on");$(foco).focus()};
 const recemAberto=id=>Date.now()-(+$(id).dataset.aberto||0)<500; // o 2º clique de um clique duplo não pode acertar o modal que acabou de abrir
 $$("[data-fechar]").forEach(b=>b.onclick=()=>{if(!recemAberto("#"+b.closest(".modal").id))fechar()});
-function formMissao(){$("#fm-nome").value="";$("#fm-alvo").value="";marcarArea("#fm-area","int");$("#fm-ic").value="";$("#fm-chefe").value="";abrirModal("#f-missao","#fm-nome")}
+function formMissao(){$("#fm-nome").value="";$("#fm-alvo").value="";marcarAreasMeta(["int"]);$("#fm-ic").value="";$("#fm-chefe").value="";abrirModal("#f-missao","#fm-nome")}
 $("#fm-ok").onclick=()=>{const t=$("#fm-nome").value.trim();if(!t)return aviso("Dê um nome à missão");
-  const area=areaDe("#fm-area"),alvo=area==="fin"?lerValor($("#fm-alvo").value):0;
-  if(!confirm(`Criar a meta "${t}"?${alvo?`\nValor do sonho: ${brl(alvo)}`:""}\n\nDepois de criada, ela não pode ser alterada.`))return;
+  const areas=areasMeta(),area=areas[0],alvo=areas.includes("fin")?lerValor($("#fm-alvo").value):0;
+  if(!confirm(`Criar a meta "${t}"?\nÁreas: ${areas.map(k=>AREAS[k].nome).join(", ")}${alvo?`\nValor do sonho: ${brl(alvo)}`:""}\n\nDepois de criada, ela não pode ser alterada.`))return;
   atual=M(primeiroEmoji($("#fm-ic").value)||AREAS[area].ic,t,area,$("#fm-chefe").value.trim()||(alvo?`Ter ${brl(alvo)} de patrimônio`:""),[]);
-  if(alvo)atual.alvo=alvo;E.missoes.push(atual);
+  atual.areas=areas;if(alvo)atual.alvo=alvo;E.missoes.push(atual);
   fechar();atualizar();abrir(atual.id)};
 function ajustaTipo(){const t=$("#fq-tipo").value;$("#fq-nums").style.display=t==="unica"?"none":"";
   $("#fq-meta-box").style.display=t==="diaria"?"":"none";$("#fq-alvo-lbl").textContent=t==="diaria"?"Quantos dias":"Número a bater"}
@@ -2488,27 +2499,28 @@ function montarAvatar(el,marcas=[]){
 // desistir: primeiro mostra o que vai acontecer; cancelar não muda nada
 let desistindo=null;
 $("#desistir").onclick=()=>{const m=atual;if(!m||m.feita)return;desistindo=m.id;
-  const a=AREAS[m.area],antes=pontos()[m.area],depois=Math.max(0,antes-PONTOS.desistir);
+  const P=pontos(),ls=Regras.areasDe(m);
   $("#fd-sonho").innerHTML=cardMissao(m);
-  $("#fd-perda").innerHTML=`<b>${a.ic} −${PONTOS.desistir} pontos de ${a.nome}</b><br>Seus pontos de ${a.nome}: ${antes} → ${depois}${antes<PONTOS.desistir?". O que faltar sai dos próximos pontos que você ganhar nessa área.":""}`;
+  $("#fd-perda").innerHTML=ls.map(k=>{const a=AREAS[k],antes=P[k],depois=Math.max(0,antes-PONTOS.desistir);
+    return`<b>${a.ic} −${PONTOS.desistir} pontos de ${a.nome}</b><br>Seus pontos de ${a.nome}: ${antes} → ${depois}${antes<PONTOS.desistir?". O que faltar sai dos próximos pontos que você ganhar nessa área.":""}`}).join("<br>");
   $("#fd-cic").innerHTML=`<b>🩹 Seu personagem ganha uma cicatriz permanente</b>, a nº ${E.desistidos.length+1}, no lugar marcado.`;
   montarAvatar($("#fd-avatar"),[{pos:proximaCicatriz(),estilo:"previa"}]);
   abrirModal("#f-desistir","#fd-cancelar")};
 $("#fd-ok").onclick=()=>{if(recemAberto("#f-desistir"))return; // o 2º clique do botão DESISTIR DESTE SONHO não pode confirmar sozinho
-  const m=E.missoes.find(x=>x.id===desistindo),antes=m?pontos()[m.area]:0;
+  const antes=pontos();
   const reg=Regras.desistir(E,desistindo,hoje());desistindo=null; // regra em src/regras/desistencia.js
   if(!reg)return fechar(); // clique duplo: o segundo clique não registra nada
   atual=null;
-  fechar();atualizar();tela("t-inicio");mostrarResultado(reg,antes,pontos()[reg.area]);
+  fechar();atualizar();tela("t-inicio");mostrarResultado(reg,antes,pontos());
 };
 let frSel=null;
 function mostrarResultado(reg,antes,depois){
-  const a=AREAS[reg.area],n=E.desistidos.indexOf(reg)+1;frSel=reg.id;
+  const ls=Regras.areasDe(reg),n=E.desistidos.indexOf(reg)+1;frSel=reg.id; // antes e depois: os pontos de todas as áreas
   $(`#b-cicatrizes [data-cic="${CSS.escape(reg.id)}"]`)?.classList.add("nova");
   montarAvatar($("#fr-avatar"),[{pos:reg.cicatriz,estilo:"anel"}]);
   $("#fr-txt").innerHTML=`Você desistiu de <b>${esc(reg.titulo)}</b>.`;
-  $("#fr-pontos").innerHTML=`${a.ic} ${a.nome}: <b>${antes} → ${depois}</b> (−${reg.perda} pontos)${antes<reg.perda?"<br>O que faltou sai dos próximos pontos dessa área.":""}<br>🩹 Cicatriz nº ${n}: fica para sempre no seu personagem.`;
-  aviso(`🩹 −${reg.perda} ${a.nome} · cicatriz nº ${n}`);
+  $("#fr-pontos").innerHTML=ls.map(k=>{const a=AREAS[k];return`${a.ic} ${a.nome}: <b>${antes[k]} → ${depois[k]}</b> (−${reg.perda} pontos)${antes[k]<reg.perda?"<br>O que faltou sai dos próximos pontos dessa área.":""}`}).join("<br>")+`<br>🩹 Cicatriz nº ${n}: fica para sempre no seu personagem.`;
+  aviso(`🩹 −${reg.perda} ${ls.map(k=>AREAS[k].nome).join(" e ")} · cicatriz nº ${n}`);
   abrirModal("#f-resultado","#fr-ok");
 }
 $("#fr-ok").onclick=()=>{if(!recemAberto("#f-resultado"))fechar()};
@@ -2523,8 +2535,8 @@ function desenharFicha(){
   montarAvatar($("#fi-avatar"),L.flatMap((x,i)=>[{pos:x.cicatriz,estilo:"numero",n:i+1,id:x.id},...(x.id===cicSel?[{pos:x.cicatriz,estilo:"anel"}]:[])]));
   $("#fi-n").textContent=L.length?`(${L.length})`:"";
   $("#fi-lista").innerHTML=L.map((x,i)=>`<div class="quest cic-item${x.id===cicSel?" sel":""}" data-cic="${esc(x.id)}"><div class="ic" style="font-size:16px">🩹${i+1}</div><div style="flex:1">
-    <div class="t" style="font-size:14px">${esc(x.titulo)}</div><div class="s">${tagArea(x.area)} desistido em ${dataBR(x.quando)}</div>
-    <div class="s" style="margin-top:3px">${x.perda?`−${x.perda} pontos de ${AREAS[x.area].nome}`:"Sem perda de pontos (registrado antes desta regra)"}${x.alvo?` · o alvo era ${brl(x.alvo)}`:""} · tinha ${pctBR(x.prog)} feito</div></div></div>`).join("")
+    <div class="t" style="font-size:14px">${esc(x.titulo)}</div><div class="s">${Regras.areasDe(x).map(tagArea).join(" ")} desistido em ${dataBR(x.quando)}</div>
+    <div class="s" style="margin-top:3px">${x.perda?`−${x.perda} pontos de ${Regras.areasDe(x).map(k=>AREAS[k].nome).join(" e ")}`:"Sem perda de pontos (registrado antes desta regra)"}${x.alvo?` · o alvo era ${brl(x.alvo)}`:""} · tinha ${pctBR(x.prog)} feito</div></div></div>`).join("")
     ||`<p class="nota">Nenhuma cicatriz. Você ainda não desistiu de nenhum sonho.</p>`;
   $$("#t-ficha [data-cic]").forEach(el=>el.onclick=()=>{cicSel=cicSel===el.dataset.cic?null:el.dataset.cic;desenharFicha()});
   $("#fi-attrs").innerHTML=attrsHTML(pontos());
@@ -2759,9 +2771,9 @@ $("#fl-ok").onclick=()=>{const x=Regras.guardarLeitura(E,{tipo:flTipo,titulo:$("
 function formDia(){diaSel=new Set(Regras.checkinDe(E,hoje())||[]);
   $("#fd-areas").innerHTML=Object.entries(AREAS).map(([k,a])=>`<button type="button" data-ar="${k}" class="${diaSel.has(k)?"on":""}" style="--cor:${a.cor}"><span>${a.ic}</span>${a.nome.toUpperCase()}</button>`).join("");
   $$("#fd-areas button").forEach(b=>b.onclick=()=>{const k=b.dataset.ar;diaSel.has(k)?diaSel.delete(k):diaSel.add(k);b.classList.toggle("on",diaSel.has(k))});
-  $("#fd-hora").value=E.lembrete||"";abrirModal("#f-dia","#fd-ok")}
+  $("#fd-hora").value=E.lembrete||"";abrirModal("#f-dia","#fdia-ok")}
 $("#card-dia").onclick=formDia;
-$("#fd-ok").onclick=()=>{E.lembrete=$("#fd-hora").value;if(!diaSel.size){fechar();atualizar();return aviso("Marque pelo menos uma área")}
+$("#fdia-ok").onclick=()=>{E.lembrete=$("#fd-hora").value;if(!diaSel.size){fechar();atualizar();return aviso("Marque pelo menos uma área")}
   const novo=!Regras.checkinDe(E,hoje());Regras.fazerCheckin(E,hoje(),[...diaSel]);fechar();atualizar();esconderDica();
   const n=Regras.sequencia(E,hoje());if(novo){confete(30);aviso(`🔥 ${n} ${n===1?"DIA SEGUIDO":"DIAS SEGUIDOS"}!`)}else aviso("Check-in atualizado");
   if(E.lembrete&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})};
