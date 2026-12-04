@@ -449,7 +449,8 @@
   <h3>🪟 O MUNDO LÁ FORA</h3>
   <div id="fj-moldura"><canvas id="fj-vista"></canvas><div id="fj-cadeado">🔒</div></div>
   <p class="s" style="margin:0 0 10px">O mundo lá fora <b>só fica liberado quando você comprar uma casa</b>. Cadastre seu imóvel no 💰 TESOURO e o personagem sai do quarto para andar por aqui.</p>
-  <div class="acoes"><button class="btn sec" id="fj-som" type="button" title="Música lo-fi" aria-label="Ligar ou desligar a música" style="flex:0 0 52px;font-size:20px;padding:0">🔊</button><button class="btn sec" id="fj-ok" data-fechar>OK</button><button class="btn" id="fj-tesouro">💰 TESOURO</button></div>
+  <div id="fj-faixa" style="text-align:center;font-size:12px;color:var(--mut);min-height:16px;margin:-4px 0 8px"></div>
+  <div class="acoes"><button class="btn sec" id="fj-prox" type="button" title="Próxima música" aria-label="Próxima música" style="flex:0 0 52px;font-size:20px;padding:0">⏭</button><button class="btn sec" id="fj-som" type="button" title="Música lo-fi" aria-label="Ligar ou desligar a música" style="flex:0 0 52px;font-size:20px;padding:0">🔊</button><button class="btn sec" id="fj-ok" data-fechar>OK</button><button class="btn" id="fj-tesouro">💰 TESOURO</button></div>
 </div></div>
 
 <!-- formulário de dificuldade de uma meta do jogo -->
@@ -1987,10 +1988,12 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   const cenaPronta=Promise.all(Object.entries(CENA.imagens).map(([n,o])=>new Promise(ok=>{const i=new Image();i.onload=()=>{img[n]=i;ok()};i.onerror=ok;i.src=o.img})));
   const grupo=t=>t==="imo"?"imo":t==="pre"?"pre":t==="vei"?"vei":"din";
   const faixa=(tipo,valor)=>CENA.faixas[grupo(tipo)].find(f=>f.ate==null||valor<=f.ate);
+  // desenho do bem (pedido do dono, 04/12): o que ele escolheu no formulário; sem escolha, vai pelo valor, mas o palácio nunca vem sozinho (para na mansão)
+  const modeloDe=b=>{const l=CENA.faixas[grupo(b.tipo)],m=b.modelo&&l.find(x=>x.img===b.modelo);if(m)return m;const fx=faixa(b.tipo,b.valor);return fx.img==="palacio"?l.find(x=>x.img==="mansao"):fx};
   const temCasa=()=>E.tesouro.bens.some(b=>(b.tipo==="imo"||b.tipo==="pre")&&b.valor>0);
   const noMundo=()=>E.perfil?.mora==="propria"||temCasa(); // sem resposta ainda, fica no quarto até responder; comprar uma casa libera o mundo (pedido do dono, 03/12)
   function lotes(v){ // casa principal no meio (o imóvel mais caro; sem imóvel, a casa do jogo) e os outros dos lados, enquanto couberem; o castelo do jogo entra depois dos imóveis
-    const imos=E.tesouro.bens.filter(b=>b.tipo==="imo"&&b.valor>0).sort((a,b)=>b.valor-a.valor).map(b=>({img:faixa("imo",b.valor).img,bem:b}));
+    const imos=E.tesouro.bens.filter(b=>b.tipo==="imo"&&b.valor>0).sort((a,b)=>b.valor-a.valor).map(b=>({img:modeloDe(b).img,bem:b}));
     const lista=imos.length?[...imos,...(v.moradia.castelo?[{img:"castelo"}]:[])]:[{img:CENA.especiais[v.moradia.estagio]}];
     const L=CENA.lotes[0],larg=n=>img[n]?.width||0,pos=[{...lista[0],x:L.x}];
     let esq=L.x-larg(lista[0].img)/2,dir=L.x+larg(lista[0].img)/2;const sobra=[];
@@ -2002,13 +2005,13 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   // tudo o que aparece no chão, com o retângulo que ocupa e o que acontece ao chegar
   function objetos(l=lugar,a=area){
     const lista=[],por=(n,x,y,acao,pe)=>{const i=img[n];if(!i)return;const x0=Math.round(x-i.width/2),y0=y-i.height+1;lista.push({img:n,x0,y0,x1:x0+i.width-1,y1:y,b0:pe?y-pe:y0,acao})};
-    const daCasa=c=>c.bem?()=>aviso(`🏠 ${c.bem.nome||faixa("imo",c.bem.valor).nome} · ${brl(c.bem.valor)}`):()=>aviso($("#morada").textContent);
+    const daCasa=c=>c.bem?()=>aviso(`🏠 ${c.bem.nome||modeloDe(c.bem).nome} · ${brl(c.bem.valor)}`):()=>aviso($("#morada").textContent);
     if(l==="mundo"&&!naCasa(a)){ // outras áreas da cidade: só os bens do personagem (pedido do dono, 03/12), sem enfeite nenhum
       // as casas que não cabem na casa e depois os prédios, encaixados pela largura de cada um (sem um encostar no outro),
       // das áreas mais perto da casa para as mais longe; o que é alto demais para uma área (prédio na praia) passa para a próxima
       const fora=[...lotes(cv).sobra.map(c=>({img:c.img,acao:daCasa(c)})),
         ...E.tesouro.bens.filter(b=>b.tipo==="pre"&&b.valor>0).sort((x,y)=>y.valor-x.valor)
-          .map(b=>({img:faixa("pre",b.valor).img,pe:20,acao:()=>aviso(`🏢 ${b.nome||faixa("pre",b.valor).nome} · ${brl(b.valor)}`)}))];
+          .map(b=>({img:modeloDe(b).img,pe:20,acao:()=>aviso(`🏢 ${b.nome||modeloDe(b).nome} · ${brl(b.valor)}`)}))];
       const livre=Object.fromEntries(CENA.cidade.ordem.map(i=>[i,AREAS[i].trechos.map(([x,fim])=>({x0:x,x,fim,bens:[]}))]));
       for(const o of fora){const i=img[o.img];if(!i)continue;
         for(const k of CENA.cidade.ordem){if(i.height>AREAS[k].chao+3)continue;const t=livre[k].find(t=>t.x+i.width<=t.fim);if(!t)continue;
@@ -2025,7 +2028,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
       lotes(cv).pos.forEach(p=>por(p.img,p.x,L.y,()=>{daCasa(p)();entrar(p.img,CASA,p.x,L.y+4)})); // tocar numa casa: entra nela
       E.missoes.filter(m=>m.feita).slice(-CENA.trofeus.length).forEach((m,i)=>por("trofeu",CENA.trofeus[i].x,CENA.trofeus[i].y,()=>aviso(`🏆 ${m.titulo}`))); // cada meta concluída vira um troféu
       E.tesouro.bens.filter(b=>b.tipo==="vei"&&b.valor>0).sort((a,b)=>b.valor-a.valor).slice(0,CENA.vagas.length)
-        .forEach((b,i)=>por(faixa("vei",b.valor).img,CENA.vagas[i].x,CENA.vagas[i].y,()=>aviso(`🚗 ${b.nome||faixa("vei",b.valor).nome} · ${brl(b.valor)}`)));
+        .forEach((b,i)=>por(modeloDe(b).img,CENA.vagas[i].x,CENA.vagas[i].y,()=>aviso(`🚗 ${b.nome||modeloDe(b).nome} · ${brl(b.valor)}`)));
       if(guardado>0)por(faixa("din",guardado).img,CENA.bau.x,CENA.bau.y,tesouro);
       if(cv.lixeira)por("lixeira",CENA.lixeira.x,CENA.lixeira.y,lixo);
     }else if(!dentro){
@@ -2194,64 +2197,100 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     voltar=null;posicionarBoneco();
     $("#lixo").style.display=lugar==="mundo"?"":"none"; // no quarto o número fica no aviso da lixeira
   }
-  /* Lo-fi da janela (pedido do dono, 04/12): música original, feita na hora pelo navegador (Web Audio), sem arquivo.
-     Clima de piano melancólico de anime: lá menor com acordes de 9ª e um Mi7(b9) tenso, 64 bpm, 16 compassos = 1 minuto em loop,
-     baixo, bateria boom-bap com swing, chiado de vinil e o som abafado de fita. Toca enquanto a tela da janela está aberta. */
+  /* Lo-fi da janela (pedido do dono, 04/12; refeito no mesmo dia a pedido dele): 4 faixas originais de piano triste,
+     feitas na hora pelo navegador (Web Audio, sem arquivo). Cada vez que a janela abre toca a próxima faixa; ⏭ pula.
+     Cerca de 1 minuto cada, em loop. Piano com eco de sala, chiado de vinil baixinho; só "Último trem" tem bateria, bem leve.
+     A melodia é composta por regra (notas do acorde nos tempos fortes, passos curtos, tendência a descer), sempre igual para cada faixa. */
   const Musica=(()=>{
-    let ac=null,mestre=null,piano=null,lfo=null,timer=null,proxima=0,passo=0,tocando=false,vinil=null;
-    const BPM=64,COL=60/BPM/2,PASSOS=16*8,hz=m=>440*Math.pow(2,(m-69)/12);
-    const A=[[45,[57,60,64,67,71]],[41,[53,57,60,64]],[38,[50,53,57,60,64]],[40,[52,56,59,62,65]]]; // Lá m9, Fá7M, Ré m9, Mi7(b9)
-    const B=[[36,[55,59,60,64]],[47,[55,59,62,67]],[45,[55,57,60,64]],[41,[52,57,59,64]]]; // Dó7M, Sol/Si, Lá m7, Fá7M(#11)
-    const ACORDES=[...A,...A,...B,...A];
-    const MELODIA=[ // por compasso: [colcheia, nota, duração em colcheias]
-      [[0,76,2],[2,74,1],[3,72,3],[6,71,2]],[[1,72,1],[2,69,4]],[[0,77,2],[2,76,1],[3,74,2],[5,72,3]],[[0,71,2],[2,68,2],[4,77,4]],
-      [[0,76,1],[1,79,2],[3,76,1],[4,74,4]],[[2,72,2],[4,69,2],[6,72,2]],[[0,74,3],[3,72,1],[4,69,4]],[[0,68,2],[2,71,2],[4,74,2],[6,76,2]],
-      [[0,79,4],[4,76,4]],[[0,74,3],[3,71,1],[4,74,4]],[[0,72,2],[2,76,2],[4,79,2],[6,81,2]],[[0,83,6]],
-      [[0,76,2],[2,74,1],[3,72,3],[6,71,2]],[[1,72,1],[2,69,4]],[[0,77,2],[2,76,1],[3,74,2],[5,72,3]],[[0,71,2],[2,68,2],[4,64,4]]];
+    let ac=null,mestre=null,piano=null,timer=null,proxima=0,passo=0,tocando=false,atual=0,mel=null,bufRuido=null;
+    const hz=m=>440*Math.pow(2,(m-69)/12),COMPASSOS=16,COL=()=>60/FAIXAS[atual].bpm/2;
+    const FAIXAS=[ // acordes: [baixo, notas]; A = compassos 0–7 e 12–15, B = 8–11
+      {nome:"Chuva na janela",bpm:60,arpejo:"sobe",semente:11,escala:[2,4,5,7,9,10,0],faixa:[62,81],
+        A:[[38,[53,57,60,64]],[34,[50,53,57,62]],[43,[53,57,58,62]],[45,[55,57,61,64]]], // Ré m9, Si♭7M, Sol m9, Lá7
+        B:[[34,[50,53,57,62]],[36,[52,55,60,64]],[45,[52,55,57,60]],[45,[55,57,62,64]]], // Si♭7M, Dó, Lá m7, Lá7sus
+        ritmos:[[[0,3],[3,1],[4,4]],[[0,2],[2,2],[4,4]],[[1,3],[4,2],[6,2]],[[0,6]],[[0,2],[2,1],[3,1],[4,4]],[[2,2],[4,4]]]},
+      {nome:"Carta que não mandei",bpm:56,arpejo:"ondas",semente:23,escala:[4,6,7,9,11,0,2],faixa:[64,83],
+        A:[[40,[55,59,62,66]],[36,[52,55,59,64]],[35,[50,55,59,62]],[45,[52,55,57,60]]], // Mi m9, Dó7M, Sol/Si, Lá m7
+        B:[[36,[52,55,59,64]],[38,[54,57,62,66]],[47,[54,57,59,62]],[35,[51,54,57,59]]], // Dó7M, Ré, Si m7, Si7
+        ritmos:[[[0,4],[4,4]],[[0,6],[6,2]],[[2,2],[4,4]],[[0,3],[3,1],[4,4]],[[0,8]]]},
+      {nome:"Último trem",bpm:66,arpejo:"batida",bateria:true,semente:5,escala:[9,11,0,2,4,5,7],faixa:[64,81],
+        A:[[41,[53,57,60,64]],[40,[50,55,59,64]],[38,[48,53,57,60]],[36,[52,55,59,64]]], // Fá7M, Mi m7, Ré m7, Dó7M
+        B:[[41,[53,57,60,64]],[43,[50,55,59,62]],[40,[50,55,59,64]],[45,[52,57,60,64]]], // Fá7M, Sol, Mi m7, Lá m
+        ritmos:[[[0,1],[1,1],[2,2],[4,3],[7,1]],[[0,2],[3,1],[4,4]],[[1,1],[2,2],[4,2],[6,2]],[[0,3],[3,3],[6,2]],[[0,4],[6,2]]]},
+      {nome:"Domingo cinza",bpm:52,arpejo:"lento",semente:41,escala:[0,2,3,5,7,8,10],faixa:[60,79],
+        A:[[36,[51,55,58,62]],[44,[51,55,60,63]],[39,[50,55,58,63]],[43,[53,56,59,62]]], // Dó m9, Lá♭7M, Mi♭7M, Sol7(b9)
+        B:[[41,[51,55,56,60]],[44,[51,55,60,63]],[46,[51,53,58,62]],[43,[53,55,59,62]]], // Fá m9, Lá♭7M, Si♭sus, Sol7
+        ritmos:[[[0,6],[6,2]],[[0,4],[4,4]],[[2,6]],[[0,3],[3,1],[4,4]]]}];
+    function sorteio(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+    const acordeDe=(F,c)=>(c>=8&&c<12?F.B:F.A)[c%4];
+    function compor(F){
+      const r=sorteio(F.semente),[lo,hi]=F.faixa;let ult=lo+7;
+      const notasDe=c=>{const [b,ns]=acordeDe(F,c),tons=[b,...ns].map(n=>n%12),meio=(p,t)=>(p-t+12)%12===1||(t-p+12)%12===1;
+        const esc=F.escala.filter(p=>tons.includes(p)||!tons.some(t=>meio(p,t))),todas=[],fortes=[]; // sem nota meio-tom colada no acorde
+        for(let n=lo;n<=hi;n++){const p=n%12;if(tons.includes(p))fortes.push(n);if(tons.includes(p)||esc.includes(p))todas.push(n)}return{todas,fortes}};
+      const escolhe=lista=>{let melhor=lista[0],mp=-1e9;for(const n of lista){const d=n-ult,ad=Math.abs(d);
+          const p=-(ad===0?3:ad<=2?0:ad<=4?.5:ad<=7?2.5:6)-Math.abs(n-(lo+hi)/2)*.08+(d<0?.4:0)+r()*2.2;if(p>mp){mp=p;melhor=n}}
+        return ult=melhor};
+      const compasso=c=>{const R=F.ritmos[Math.floor(r()*F.ritmos.length)],{todas,fortes}=notasDe(c);
+        return R.map(([pos,dur])=>[pos,escolhe(pos%4===0?fortes:todas),dur,.13+r()*.05])};
+      const A=[0,1,2,3].map(compasso),A2=[A[0],A[1],compasso(6),compasso(7)],B=[8,9,10,11].map(compasso);
+      const fim=[A[0],A[1],compasso(14),[[0,escolhe(notasDe(15).fortes),7,.15]]]; // fecha num som do acorde e volta ao começo
+      return[...A,...A2,...B,...fim];
+    }
     function ruido(seg,f){const b=ac.createBuffer(1,ac.sampleRate*seg,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=f(i);return b}
+    function salaDeEco(seg){const n=ac.sampleRate*seg,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
     function montar(){
       ac=new (window.AudioContext||window.webkitAudioContext)();
       mestre=ac.createGain();mestre.gain.value=0;
-      const fita=ac.createBiquadFilter();fita.type="lowpass";fita.frequency.value=2300;fita.Q.value=.6; // som abafado de fita
+      const fita=ac.createBiquadFilter();fita.type="lowpass";fita.frequency.value=3200;fita.Q.value=.5;
       const comp=ac.createDynamicsCompressor();mestre.connect(fita).connect(comp).connect(ac.destination);
-      piano=ac.createGain();piano.gain.value=.55;piano.connect(mestre);
-      lfo=ac.createGain();lfo.gain.value=9;const o=ac.createOscillator();o.frequency.value=.45;o.connect(lfo);o.start(); // "wow" da fita
-      const v=ac.createBufferSource();v.buffer=ruido(3,i=>(Math.random()<.0007?(Math.random()-.5)*1.6:0)+(Math.random()-.5)*.025);v.loop=true; // chiado de vinil
-      vinil=ac.createGain();vinil.gain.value=.35;const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=900;v.connect(hp).connect(vinil).connect(mestre);v.start();
+      piano=ac.createGain();piano.gain.value=.75;piano.connect(mestre);
+      const eco=ac.createConvolver();eco.buffer=salaDeEco(3);const molhado=ac.createGain();molhado.gain.value=.5;piano.connect(eco).connect(molhado).connect(mestre);
+      const v=ac.createBufferSource();v.buffer=ruido(3,()=>(Math.random()<.0006?(Math.random()-.5)*1.4:0)+(Math.random()-.5)*.02);v.loop=true; // chiado de vinil
+      const vg=ac.createGain();vg.gain.value=.25;const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=900;v.connect(hp).connect(vg).connect(mestre);v.start();
     }
-    function nota(m,t,dur,vel){
-      const g=ac.createGain(),f=hz(m),fim=t+dur+1.4;
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.006);g.gain.exponentialRampToValueAtTime(vel*.3,t+.3);g.gain.exponentialRampToValueAtTime(.0001,fim);
-      for(const [tipo,mult,vol] of [["triangle",1,1],["sine",2,.22],["sine",.5,.18]]){
-        const o=ac.createOscillator(),og=ac.createGain();o.type=tipo;o.frequency.value=f*mult;o.detune.value=(Math.random()-.5)*6;lfo.connect(o.detune);
-        og.gain.value=vol;o.connect(og).connect(g);o.start(t);o.stop(fim)}
+    function nota(m,t,dur,vel){ // piano: fundamental + harmônicos que somem rápido, como martelo na corda
+      const g=ac.createGain(),f=hz(m),fim=t+dur+1.8;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.005);g.gain.exponentialRampToValueAtTime(vel*.45,t+.25);
+      g.gain.setTargetAtTime(vel*.22,t+.25,Math.max(.2,dur*.6));g.gain.setTargetAtTime(.0001,t+dur,.35);
+      for(const [tipo,mult,vol,cai] of [["sine",1,1,0],["triangle",1,.22,0],["sine",2,.3,.5],["sine",3,.08,.25]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type=tipo;o.frequency.value=f*mult;o.detune.value=(Math.random()-.5)*5;
+        og.gain.setValueAtTime(vol,t);if(cai)og.gain.exponentialRampToValueAtTime(vol*.05,t+cai*2);o.connect(og).connect(g);o.start(t);o.stop(fim)}
       g.connect(piano)}
-    function bumbo(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);
-      g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.38);o.connect(g).connect(mestre);o.start(t);o.stop(t+.4)}
-    let bufRuido=null;
+    function baixo(m,t,dur,vol){for(const [mult,v] of [[1,1],[2,.3]]){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=hz(m)*mult;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(piano);o.start(t);o.stop(t+dur+.05)}}
     function chiadinho(t,dur,freq,tipo,vol){bufRuido=bufRuido||ruido(1,()=>Math.random()*2-1);const n=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
       n.buffer=bufRuido;fl.type=tipo;fl.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(g).connect(mestre);n.start(t);n.stop(t+dur+.02)}
-    function caixa(t){chiadinho(t,.2,1700,"bandpass",.5);const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=190;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(mestre);o.start(t);o.stop(t+.12)}
-    function chimbal(t,forte){chiadinho(t,forte?.06:.035,7500,"highpass",forte?.16:.09)}
-    function baixo(m,t,dur){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=hz(m);
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.42,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(mestre);o.start(t);o.stop(t+dur+.05)}
-    function tocarPasso(p,t){
-      const comp=Math.floor(p/8),c=p%8,[raiz,acorde]=ACORDES[comp],sw=c%2?COL*.2:0,T=t+sw;
-      if(c===0)acorde.forEach((m,i)=>nota(m,T+i*.022,COL*6,.11-i*.008)); // acorde dedilhado devagar
-      if(c===5)acorde.slice(-3).forEach((m,i)=>nota(m,T+i*.015,COL*2,.06));
-      for(const [e,m,d] of MELODIA[comp])if(e===c)nota(m,T,COL*d,.16);
-      if(c===0)baixo(raiz,T,COL*3.5);if(c===4)baixo(raiz+(comp%4===3?0:7),T,COL*3);
-      if(comp>=2){ // a bateria entra no 3º compasso
-        if((c===0||c===5)&&comp!==11)bumbo(T);if(c===2||c===6)caixa(T);chimbal(T,c%2===0);
-        if(comp===11&&c===7)caixa(T+COL*.5)}
+    function bumbo(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);
+      g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(mestre);o.start(t);o.stop(t+.4)}
+    function acompanha(F,comp,c,T){
+      const [b,ns]=acordeDe(F,comp),col=COL();
+      if(c===0)baixo(b,T,col*7.5,.32);
+      if(F.arpejo==="sobe"){nota(ns[[0,1,2,3,1,2,3,2][c]],T,col*3,.05)}
+      else if(F.arpejo==="ondas"){if(c===4)baixo(b+7,T,col*3.5,.18);const o=[null,0,1,2,null,3,2,1][c];if(o!=null)nota(ns[o],T,col*2.5,.05)}
+      else if(F.arpejo==="batida"){if(c===0)ns.forEach((m,i)=>nota(m,T+i*.02,col*3,.055));if(c===3||c===6)ns.slice(1).forEach((m,i)=>nota(m,T+i*.012,col*1.5,.032));if(c===6)baixo(b,T,col*2,.2)}
+      else{if(c===0)ns.forEach((m,i)=>nota(m,T+i*.09,col*7,.055));if(c===4)nota(ns[ns.length-1]+12,T,col*4,.032)}
     }
-    function agenda(){while(proxima<ac.currentTime+.6){tocarPasso(passo,proxima);proxima+=COL;passo=(passo+1)%PASSOS}timer=setTimeout(agenda,150)}
+    function tocarPasso(p,t){
+      const F=FAIXAS[atual],comp=Math.floor(p/8),c=p%8,T=t+(c%2?COL()*.12:0); // swing leve
+      acompanha(F,comp,c,T);
+      for(const [pos,m,d,v] of mel[comp])if(pos===c)nota(m,T,COL()*d,v);
+      if(F.bateria&&comp>=2){if(c===0||c===5)bumbo(T);if(c===2||c===6)chiadinho(T,.05,3000,"bandpass",.16);chiadinho(T,c%2?.03:.05,7500,"highpass",c%2?.04:.07)}
+    }
+    function agenda(){while(proxima<ac.currentTime+.6){tocarPasso(passo,proxima);proxima+=COL();passo=(passo+1)%(COMPASSOS*8)}timer=setTimeout(agenda,150)}
+    function rotulo(){const e=document.getElementById("fj-faixa");if(e)e.textContent=tocando?`♪ ${FAIXAS[atual].nome} · ${atual+1}/${FAIXAS.length}`:""}
+    function carregar(i){atual=i;localStorage.setItem("metas-lofi",i);mel=compor(FAIXAS[i]);passo=0;proxima=ac.currentTime+.3}
+    function entrar(){mestre.gain.cancelScheduledValues(ac.currentTime);mestre.gain.setValueAtTime(0,ac.currentTime);mestre.gain.linearRampToValueAtTime(.8,ac.currentTime+1.5)}
     return{
       preparar(){if(!ac)montar();if(ac.state!=="running")ac.resume()}, // chamado no toque (o celular só libera som depois de um toque)
-      tocar(){if(localStorage.getItem("metas-sem-musica"))return;this.preparar();if(tocando)return;tocando=true;
-        proxima=ac.currentTime+.15;passo=0;mestre.gain.cancelScheduledValues(ac.currentTime);mestre.gain.setValueAtTime(0,ac.currentTime);mestre.gain.linearRampToValueAtTime(.8,ac.currentTime+1.5);agenda()},
-      parar(){if(!tocando)return;tocando=false;clearTimeout(timer);const t=ac.currentTime;mestre.gain.cancelScheduledValues(t);mestre.gain.setValueAtTime(mestre.gain.value,t);mestre.gain.linearRampToValueAtTime(0,t+.8)},
+      tocar(){if(localStorage.getItem("metas-sem-musica")){rotulo();return}this.preparar();if(tocando)return rotulo();tocando=true;
+        const s=localStorage.getItem("metas-lofi");carregar(s==null?0:(Number(s)+1)%FAIXAS.length);entrar();agenda();rotulo()}, // cada vez que abre, a próxima faixa
+      parar(){if(!tocando)return;tocando=false;clearTimeout(timer);const t=ac.currentTime;mestre.gain.cancelScheduledValues(t);mestre.gain.setValueAtTime(mestre.gain.value,t);mestre.gain.linearRampToValueAtTime(0,t+.8);rotulo()},
+      pular(){localStorage.removeItem("metas-sem-musica");this.preparar();clearTimeout(timer);
+        const t=ac.currentTime;mestre.gain.cancelScheduledValues(t);mestre.gain.setValueAtTime(tocando?mestre.gain.value:0,t);mestre.gain.linearRampToValueAtTime(0,t+.25);mestre.gain.linearRampToValueAtTime(.8,t+1.4);
+        carregar(tocando?(atual+1)%FAIXAS.length:(Number(localStorage.getItem("metas-lofi")??-1)+1)%FAIXAS.length);proxima=t+.35;tocando=true;agenda();rotulo()},
       tocando:()=>tocando,
+      faixas:()=>FAIXAS.map(f=>f.nome),
       alternar(){if(localStorage.getItem("metas-sem-musica")){localStorage.removeItem("metas-sem-musica");this.tocar()}else{localStorage.setItem("metas-sem-musica","1");this.parar()}return!localStorage.getItem("metas-sem-musica")}
     }})();
   function laco(){const agora=performance.now();if(Musica.tocando()&&!$("#f-janela").classList.contains("on"))Musica.parar();
@@ -2291,17 +2330,17 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   // a faixa do valor digitado fica marcada e tocar num quadradinho põe um valor daquela faixa
   const faixaTxt=(lista,f)=>{const ant=lista[lista.indexOf(f)-1];return f.ate==null?`acima de ${brl(ant.ate)}`:ant?`até ${brl(f.ate)}`:`até ${brl(f.ate)}`};
   const valorDaFaixa=(lista,f)=>f.ate??lista[lista.length-2].ate*2.5; // a última faixa não tem teto: 2,5 vezes a anterior
-  function previaBem(el,tipo,valor,escolher){
-    const lista=CENA.faixas[grupo(tipo)],marcada=valor>0?faixa(tipo,valor):null;
+  function previaBem(el,tipo,valor,escolher,modelo){ // imóvel, prédio e veículo: tocar escolhe o desenho; dinheiro: tocar põe o valor da faixa
+    const lista=CENA.faixas[grupo(tipo)],din=grupo(tipo)==="din",marcada=din?(valor>0?faixa(tipo,valor):null):(modelo||valor>0?modeloDe({tipo,valor,modelo}):null);
     const titulo=document.createElement("div");titulo.className="fb-grade-t";
-    titulo.textContent=grupo(tipo)==="pre"?"🏢 Escolha o prédio pelo valor:":grupo(tipo)==="din"?"💵 Dinheiro, investimentos e outros (somados) viram:":grupo(tipo)==="vei"?"🚗 Escolha o veículo pelo valor:":"🏠 Escolha o imóvel pelo valor:";
+    titulo.textContent=grupo(tipo)==="pre"?"🏢 Toque no desenho do seu prédio:":grupo(tipo)==="din"?"💵 Dinheiro, investimentos e outros (somados) viram:":grupo(tipo)==="vei"?"🚗 Toque no desenho do seu veículo:":"🏠 Toque no desenho do seu imóvel (o palácio só aparece se você escolher):";
     const grade=document.createElement("div");grade.className="fb-grade";
     for(const f of lista){
       const i=img[f.img],b=document.createElement("button");b.type="button";if(f===marcada)b.className="on";
       const c=document.createElement("canvas"),k=Math.max(1,Math.floor(Math.min(88/(i?.width||1),56/(i?.height||1))));
       c.width=(i?.width||1)*k;c.height=(i?.height||1)*k;const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;if(i)ctx.drawImage(i,0,0,c.width,c.height);
       const t=document.createElement("span");t.innerHTML=`<b>${esc(f.nome)}</b><small>${faixaTxt(lista,f)}</small>`;
-      b.append(c,t);b.onclick=()=>escolher&&escolher(valorDaFaixa(lista,f));grade.append(b);
+      b.append(c,t);b.onclick=()=>escolher&&escolher(din?valorDaFaixa(lista,f):null,f.img);grade.append(b);
     }
     el.replaceChildren(titulo,grade);
   }
@@ -2313,7 +2352,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     if(dentro){$("#morada").textContent=`🚪 ${Q().nome.toUpperCase()}`;return}
     if(lugar==="quarto"){$("#morada").textContent=`🛏️ QUARTO · ${E.perfil?.mora==="parente"?"CASA DE PARENTE":E.perfil?.mora==="pais"?"CASA DOS PAIS":"?"}`;return}
     const {imos}=lotes(v);if(!imos.length)return;
-    $("#morada").textContent=`🏠 ${faixa("imo",imos[0].bem.valor).nome.toUpperCase()}${imos.length>1?` +${imos.length-1}`:""}${v.moradia.castelo?" · 🏰":""}`;
+    $("#morada").textContent=`🏠 ${modeloDe(imos[0].bem).nome.toUpperCase()}${imos.length>1?` +${imos.length-1}`:""}${v.moradia.castelo?" · 🏰":""}`;
   }
   // cópia do personagem para a ficha, a confirmação e o resultado; marcas como no SVG: numero, anel, previa
   function avatar(el,marcas=[]){
@@ -2340,8 +2379,9 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   }
   return{
     musica:()=>Musica.alternar(), // botão 🔊 da tela da janela
+    pularMusica:()=>Musica.pular(), // botão ⏭: próxima faixa
     atualizar(v){p={...v.personagem};cv=v;desenharCena();cenaPronta.then(()=>{trocarLugar();desenharFundo();selo(v)})},
-    previaBem:(el,tipo,valor,escolher)=>cenaPronta.then(()=>previaBem(el,tipo,valor,escolher)),
+    previaBem:(el,tipo,valor,escolher,modelo)=>cenaPronta.then(()=>previaBem(el,tipo,valor,escolher,modelo)),
     pular(){puloInicio=performance.now();const a=SPRITES.personagem.animacoes.pulo;puloAte=puloInicio+1000*a.quadros.length/a.fps},
     avatar
   };
@@ -2566,17 +2606,18 @@ function desenharTesouro(){
   $$("[data-bem]").forEach(b=>b.onclick=()=>formBem(E.tesouro.bens.find(x=>x.id===b.dataset.bem)));
   $("#lista-ranks").innerHTML=RANKS.map((r,i)=>`<div class="rank-linha${i<=k.i?" ok":""}"><span class="rank-letra mini" style="background:${r.cor}">${r.r}</span><span style="flex:1">${r.nome}</span><span>${brl(r.min)}</span></div>`).join("");
 }
-let editB=null;
+let editB=null,fbModelo=null; // fbModelo: desenho escolhido no formulário
 $("#fb-tipo").innerHTML=Object.entries(TIPOS_BEM).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-function formBem(b=null){editB=b;$("#fb-titulo").textContent=b?"EDITAR BEM":"NOVO BEM";
+function formBem(b=null){editB=b;fbModelo=b?.modelo||null;$("#fb-titulo").textContent=b?"EDITAR BEM":"NOVO BEM";
   $("#fb-nome").value=b?.nome||"";$("#fb-tipo").value=b?.tipo||"din";$("#fb-valor").value=b?b.valor.toLocaleString("pt-BR"):"";
   $("#fb-apagar").style.display=b?"":"none";previaBem();abrirModal("#f-bem","#fb-nome")}
-function previaBem(){if(Novo)Novo.previaBem($("#fb-previa"),$("#fb-tipo").value,lerValor($("#fb-valor").value),v=>{$("#fb-valor").value=v.toLocaleString("pt-BR");previaBem()})} // tocar num quadradinho põe o valor da faixa (dá para ajustar depois)
-$("#fb-valor").addEventListener("input",previaBem);$("#fb-tipo").addEventListener("change",previaBem);
+function previaBem(){if(Novo)Novo.previaBem($("#fb-previa"),$("#fb-tipo").value,lerValor($("#fb-valor").value),(v,img)=>{if(v!=null)$("#fb-valor").value=v.toLocaleString("pt-BR");else fbModelo=img;previaBem()},fbModelo)} // tocar num quadradinho põe o valor da faixa (dá para ajustar depois)
+$("#fb-valor").addEventListener("input",previaBem);$("#fb-tipo").addEventListener("change",()=>{fbModelo=null;previaBem()});
 $("#fb-ok").onclick=()=>{const nome=$("#fb-nome").value.trim(),valor=lerValor($("#fb-valor").value);
   if(!nome)return aviso("Dê um nome ao bem");if(!valor)return aviso("Informe o valor");
   const antes=rankAtual().i,d={nome,tipo:$("#fb-tipo").value,valor};
   if(editB)Object.assign(editB,d);else E.tesouro.bens.push({id:uid(),...d});
+  const salvo=editB||E.tesouro.bens[E.tesouro.bens.length-1];if(fbModelo)salvo.modelo=fbModelo;else delete salvo.modelo;
   fechar();atualizar();
   const k=rankAtual();if(k.i>antes){confete(90);aviso(`⬆️ RANK UP! Agora você é rank ${k.r.r}`)}};
 $("#fb-apagar").onclick=()=>{if(!confirm("Apagar este bem?"))return;E.tesouro.bens=E.tesouro.bens.filter(b=>b!==editB);fechar();atualizar()};
@@ -2585,6 +2626,7 @@ $("#fmeta-ok").onclick=()=>{const v=lerValor($("#fmeta-valor").value);if(!v)retu
 $("#novo-bem").onclick=()=>formBem();
 $("#nav-tesouro").onclick=$("#card-tesouro").onclick=()=>{tela("t-tesouro");dica("tesouro","💡 Cadastre o que você tem (dinheiro, casa, prédio, carro). Cada bem aparece no mapa da cidade, e o patrimônio sobe o seu rank.")};
 $("#fj-som").onclick=e=>{e.stopPropagation();$("#fj-som").textContent=Novo&&Novo.musica()?"🔊":"🔇"};
+$("#fj-prox").onclick=e=>{e.stopPropagation();if(Novo){Novo.pularMusica();$("#fj-som").textContent="🔊"}};
 $("#fj-tesouro").onclick=()=>{fechar();tela("t-tesouro")};
 
 /* ========== metas do jogo: uma meta final por área, cada uma com a sua dificuldade ========== */
