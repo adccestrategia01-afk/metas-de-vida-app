@@ -1989,12 +1989,13 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   const grupo=t=>t==="imo"?"imo":t==="pre"?"pre":t==="vei"?"vei":"din";
   const faixa=(tipo,valor)=>CENA.faixas[grupo(tipo)].find(f=>f.ate==null||valor<=f.ate);
   // desenho do bem (pedido do dono, 04/12): o que ele escolheu no formulário; sem escolha, vai pelo valor, mas o palácio nunca vem sozinho (para na mansão)
-  const modeloDe=b=>{const l=CENA.faixas[grupo(b.tipo)],m=b.modelo&&l.find(x=>x.img===b.modelo);if(m)return m;const fx=faixa(b.tipo,b.valor);return fx.img==="palacio"?l.find(x=>x.img==="mansao"):fx};
+  const escolhas=t=>grupo(t)==="imo"?[...CENA.faixas.imo,{img:"castelo",nome:"Castelo",so:true}]:CENA.faixas[grupo(t)]; // castelo: só por escolha, sem faixa de valor
+  const modeloDe=b=>{const l=escolhas(b.tipo),m=b.modelo&&l.find(x=>x.img===b.modelo);if(m)return m;const fx=faixa(b.tipo,b.valor);return fx.img==="palacio"?l.find(x=>x.img==="mansao"):fx};
   const temCasa=()=>E.tesouro.bens.some(b=>(b.tipo==="imo"||b.tipo==="pre")&&b.valor>0);
   const noMundo=()=>E.perfil?.mora==="propria"||temCasa(); // sem resposta ainda, fica no quarto até responder; comprar uma casa libera o mundo (pedido do dono, 03/12)
   function lotes(v){ // casa principal no meio (o imóvel mais caro; sem imóvel, a casa do jogo) e os outros dos lados, enquanto couberem; o castelo do jogo entra depois dos imóveis
     const imos=E.tesouro.bens.filter(b=>b.tipo==="imo"&&b.valor>0).sort((a,b)=>b.valor-a.valor).map(b=>({img:modeloDe(b).img,bem:b}));
-    const lista=imos.length?[...imos,...(v.moradia.castelo?[{img:"castelo"}]:[])]:[{img:CENA.especiais[v.moradia.estagio]}];
+    const lista=imos.length?imos:[{img:CENA.especiais[Math.min(v.moradia.estagio,1)]}]; // castelo só se o dono escolher no imóvel (05/12)
     const L=CENA.lotes[0],larg=n=>img[n]?.width||0,pos=[{...lista[0],x:L.x}];
     let esq=L.x-larg(lista[0].img)/2,dir=L.x+larg(lista[0].img)/2;const sobra=[];
     for(const c of lista.slice(1)){const w=larg(c.img);
@@ -2328,15 +2329,15 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
   }
   // no formulário do Tesouro: quadradinhos com todas as faixas do tipo escolhido (pedido do dono, 03/12);
   // a faixa do valor digitado fica marcada e tocar num quadradinho põe um valor daquela faixa
-  const faixaTxt=(lista,f)=>{const ant=lista[lista.indexOf(f)-1];return f.ate==null?`acima de ${brl(ant.ate)}`:ant?`até ${brl(f.ate)}`:`até ${brl(f.ate)}`};
+  const faixaTxt=(lista,f)=>{if(f.so||f.img==="palacio")return"só se você escolher";const ant=lista[lista.indexOf(f)-1];return f.ate==null?`acima de ${brl(ant.ate)}`:ant?`até ${brl(f.ate)}`:`até ${brl(f.ate)}`};
   const valorDaFaixa=(lista,f)=>f.ate??lista[lista.length-2].ate*2.5; // a última faixa não tem teto: 2,5 vezes a anterior
   function previaBem(el,tipo,valor,escolher,modelo){ // imóvel, prédio e veículo: tocar escolhe o desenho; dinheiro: tocar põe o valor da faixa
-    const lista=CENA.faixas[grupo(tipo)],din=grupo(tipo)==="din",marcada=din?(valor>0?faixa(tipo,valor):null):(modelo||valor>0?modeloDe({tipo,valor,modelo}):null);
+    const lista=escolhas(tipo),din=grupo(tipo)==="din",marcada=din?(valor>0?faixa(tipo,valor):null):(modelo||valor>0?modeloDe({tipo,valor,modelo}):null);
     const titulo=document.createElement("div");titulo.className="fb-grade-t";
-    titulo.textContent=grupo(tipo)==="pre"?"🏢 Toque no desenho do seu prédio:":grupo(tipo)==="din"?"💵 Dinheiro, investimentos e outros (somados) viram:":grupo(tipo)==="vei"?"🚗 Toque no desenho do seu veículo:":"🏠 Toque no desenho do seu imóvel (o palácio só aparece se você escolher):";
+    titulo.textContent=grupo(tipo)==="pre"?"🏢 Toque no desenho do seu prédio:":grupo(tipo)==="din"?"💵 Dinheiro, investimentos e outros (somados) viram:":grupo(tipo)==="vei"?"🚗 Toque no desenho do seu veículo:":"🏠 Toque no desenho do seu imóvel (palácio e castelo só se você escolher):";
     const grade=document.createElement("div");grade.className="fb-grade";
     for(const f of lista){
-      const i=img[f.img],b=document.createElement("button");b.type="button";if(f===marcada)b.className="on";
+      const i=img[f.img],b=document.createElement("button");b.type="button";if(marcada&&f.img===marcada.img)b.className="on";
       const c=document.createElement("canvas"),k=Math.max(1,Math.floor(Math.min(88/(i?.width||1),56/(i?.height||1))));
       c.width=(i?.width||1)*k;c.height=(i?.height||1)*k;const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;if(i)ctx.drawImage(i,0,0,c.width,c.height);
       const t=document.createElement("span");t.innerHTML=`<b>${esc(f.nome)}</b><small>${faixaTxt(lista,f)}</small>`;
@@ -2352,7 +2353,7 @@ const Novo=new URLSearchParams(location.search).get("visual")!=="antigo"?(()=>{ 
     if(dentro){$("#morada").textContent=`🚪 ${Q().nome.toUpperCase()}`;return}
     if(lugar==="quarto"){$("#morada").textContent=`🛏️ QUARTO · ${E.perfil?.mora==="parente"?"CASA DE PARENTE":E.perfil?.mora==="pais"?"CASA DOS PAIS":"?"}`;return}
     const {imos}=lotes(v);if(!imos.length)return;
-    $("#morada").textContent=`🏠 ${modeloDe(imos[0].bem).nome.toUpperCase()}${imos.length>1?` +${imos.length-1}`:""}${v.moradia.castelo?" · 🏰":""}`;
+    $("#morada").textContent=`🏠 ${modeloDe(imos[0].bem).nome.toUpperCase()}${imos.length>1?` +${imos.length-1}`:""}`;
   }
   // cópia do personagem para a ficha, a confirmação e o resultado; marcas como no SVG: numero, anel, previa
   function avatar(el,marcas=[]){
@@ -2466,7 +2467,7 @@ function vencerChefe(){
   const antes=E.missoes.filter(m=>m.feita);
   if(!Regras.vencerChefe(E,atual,hoje()))return;
   const temFin=m=>Regras.areasDe(m).includes("fin"),virouCastelo=temFin(atual)&&!antes.some(temFin);
-  confete(90);aviso(virouCastelo?"👑 VOCÊ CONSTRUIU SEU CASTELO!":antes.length===0?"🏡 SUA CASA CRESCEU!":"🏆 MISSÃO CONCLUÍDA!");
+  confete(90);aviso(virouCastelo?"👑 VOCÊ GANHOU A COROA!":antes.length===0?"🏡 SUA CASA CRESCEU!":"🏆 MISSÃO CONCLUÍDA!");
   atualizar();
   setTimeout(()=>{if(naTela("t-missao"))tela("t-inicio");if(Novo)return Novo.pular();const b=$("#boneco");b.classList.remove("pulo");void b.getBBox();b.classList.add("pulo")},1300);
 }
