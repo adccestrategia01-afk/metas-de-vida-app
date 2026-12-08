@@ -154,6 +154,21 @@
   #tour-balao p{font-size:13px;line-height:1.45}
   #tour-balao .pe{display:flex;align-items:center;gap:6px;margin-top:12px}#tour-balao .pe span{flex:1;font-size:11px;color:var(--mut)}
   .nota{font-size:11px;color:var(--mut);text-align:center;margin-top:16px}
+  /* concurso (08/12) */
+  .cc-mat{background:var(--card);border-radius:12px;padding:10px 11px;margin-bottom:9px}
+  .cc-mat-top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .cc-ass{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #ffffff14}
+  .cc-chk{width:24px;height:24px;flex:none;border-radius:6px;border:2px solid var(--mut);background:none;color:#141a2e;font-weight:800;font-size:14px;cursor:pointer;line-height:1}
+  .cc-chk.on{background:#4fd18b;border-color:#4fd18b}
+  .cc-pct{font-family:Silkscreen;font-size:11px;min-width:34px;text-align:right}
+  .cc-bar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px}
+  .cc-bar .nm{width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cc-bar .nm small{color:var(--mut);margin-left:4px}
+  .cc-bar .tr{flex:1;height:14px;background:#0006;border-radius:4px;overflow:hidden;position:relative}
+  .cc-bar .tr i{display:block;height:100%;transition:width .5s}
+  .cc-bar .tr::after{content:"";position:absolute;left:70%;top:0;bottom:0;border-left:1px dashed #ffffff88}
+  .cc-bar b{width:40px;text-align:right;font-family:Silkscreen;font-size:10px}
+  .cc-hist{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 10px;background:var(--card);border-radius:10px;margin-bottom:6px}
+  #cc-evo{width:100%;display:block;margin-top:8px}
   .nota a{color:var(--mut)}
 </style>
 </head>
@@ -274,6 +289,7 @@
     <div class="missao" id="card-dia"></div>
     <div class="missao" id="card-tesouro"></div>
     <div class="missao" id="card-jogo"></div>
+    <div class="missao" id="card-concurso"></div>
     <div class="equil" id="evolucao"><b>📈 EVOLUÇÃO</b><div class="chips" id="evo-tipo" style="margin-top:8px"><button data-evo="pat">💰 PATRIMÔNIO</button><button data-evo="pts">⭐ PONTOS</button></div>
       <svg id="evo-svg" viewBox="0 0 300 96" preserveAspectRatio="none"></svg><p class="s" id="evo-txt" style="margin:4px 0 0"></p></div>
     <h2>MISSÕES PRINCIPAIS <span><button class="btn sec" id="abrir-lixeira" title="Lixeira dos Sonhos">🗑️ 0</button> <button class="btn" id="nova-missao">+ NOVA</button></span></h2>
@@ -376,6 +392,15 @@
     <div class="acoes" style="margin-top:0"><button class="btn" data-novo="bom" style="background:#4fd18b">😀 ALGO BOM</button><button class="btn" data-novo="ruim" style="background:#ff6b5a">😞 ALGO RUIM</button></div>
     <h2>HISTÓRICO</h2>
     <div id="lista-eventos"></div>
+  </section>
+
+  <!-- TELA: CONCURSO (matérias, assuntos, checklist, % de acerto e gráficos; pedido de 08/12) -->
+  <section class="tela" id="t-concurso">
+    <button class="voltar" data-voltar>← VOLTAR</button>
+    <h1>📚 CONCURSO</h1>
+    <p class="s" style="margin:4px 0 10px">Cadastre o concurso, as matérias e os assuntos. Depois de resolver questões, toque em + ACERTOS e diga quantas acertou (ex.: 7 de 10). O app calcula a porcentagem e guarda o histórico com a data.</p>
+    <div class="chips" id="cc-lista"></div>
+    <div id="cc-corpo" style="margin-top:10px"></div>
   </section>
 
   <nav>
@@ -536,6 +561,25 @@
   <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fdia-ok">FEITO!</button></div>
 </div></div>
 
+<!-- concurso: nome do concurso, da matéria ou do assunto -->
+<div class="modal" id="f-cc-nome"><div class="folha">
+  <h3 id="fcn-titulo">NOVO CONCURSO</h3>
+  <label id="fcn-label">Nome</label><input id="fcn-nome" maxlength="80">
+  <div class="acoes"><button class="btn perigo" id="fcn-apagar">APAGAR</button><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fcn-ok">SALVAR</button></div>
+</div></div>
+
+<!-- concurso: registrar um resultado (acertei X de Y) -->
+<div class="modal" id="f-cc-res"><div class="folha">
+  <h3>📝 REGISTRAR ACERTOS</h3>
+  <p class="s" id="fcr-onde" style="margin:0 0 6px"></p>
+  <div class="linha"><div><label>Acertei</label><input id="fcr-ac" inputmode="numeric" placeholder="Ex.: 7"></div><div><label>De quantas questões</label><input id="fcr-tot" inputmode="numeric" placeholder="Ex.: 10"></div></div>
+  <div class="chips" id="fcr-tots" style="margin-top:8px"><button type="button" data-t="5">5</button><button type="button" data-t="10">10</button><button type="button" data-t="15">15</button><button type="button" data-t="20">20</button><button type="button" data-t="30">30</button></div>
+  <label>Data</label><input id="fcr-dia" type="date">
+  <p id="fcr-previa" style="margin-top:10px;font-family:Silkscreen;font-size:13px;min-height:16px"></p>
+  <p class="s" style="margin-top:4px">O assunto fica marcado como estudado no checklist.</p>
+  <div class="acoes"><button class="btn sec" data-fechar>CANCELAR</button><button class="btn" id="fcr-ok">SALVAR</button></div>
+</div></div>
+
 <script>
 /* >>> src: gerado por ferramentas/montar.js. Não edite aqui: edite os arquivos de src/ e rode node ferramentas/montar.js */
 /* ---- src/regras/base.js ---- */
@@ -597,7 +641,7 @@ const RANKS=[{r:"E",nome:"Despertado",min:0,cor:"#8a94a6"},{r:"D",nome:"Poupador
   {r:"B",nome:"Patrimônio sólido",min:5e5,cor:"#c38bff"},{r:"A",nome:"Milionário",min:1e6,cor:"#f7c948"},{r:"S",nome:"Multimilionário",min:1e7,cor:"#ff6b5a"},{r:"SS",nome:"Monarca das Finanças",min:1e8,cor:"#ff3df2"}];
 const TIPOS_BEM={din:"💵 Dinheiro guardado",inv:"📈 Investimento",imo:"🏠 Imóvel",pre:"🏢 Prédio",vei:"🚗 Veículo",out:"📦 Outro"};
 const recomendado=idade=>!(idade>0)?null:idade<=25?4:idade<=35?3:idade<=45?2:idade<=55?1:0; // mais novo = mais tempo = modo mais difícil
-const PADRAO=(dia=Regras.hoje())=>({aceitou:0,semExemplos:true,jogo:{},testes:{},prazo:null,desistidos:[],eventos:[],perfil:null,criado:dia,atividade:[],tesouro:{metaFinal:1e6,bens:[]},xp:Object.fromEntries(Object.keys(AREAS).map(k=>[k,0])),missoes:[]});
+const PADRAO=(dia=Regras.hoje())=>({aceitou:0,semExemplos:true,jogo:{},testes:{},prazo:null,desistidos:[],eventos:[],perfil:null,criado:dia,atividade:[],tesouro:{metaFinal:1e6,bens:[]},concursos:[],xp:Object.fromEntries(Object.keys(AREAS).map(k=>[k,0])),missoes:[]});
 Object.assign(Regras,{
   CHAVE:"metas-esboco-v2", // chave do salvamento no localStorage
   AVISO_VERSAO:2, // subir quando o aviso de abertura mudar: todo mundo vê de novo
@@ -729,6 +773,45 @@ Object.assign(R,{
     E.desistidos.push(reg);E.missoes=E.missoes.filter(x=>x!==m);return reg}
 });
 })();
+/* ---- src/regras/concurso.js ---- */
+/* Concurso: preparação por matéria e assunto (pedido do dono, 08/12, concurso do IBGE).
+   - concurso → matérias → assuntos; cada assunto tem um checklist (estudado) e resultados ("acertei 7 de 10", com a data).
+   - a porcentagem soma acertos e questões: 7/10 + 9/10 = 16/20 = 80% (não é a média das porcentagens).
+   - evolução: um ponto por dia com resultado, com a porcentagem acumulada até aquele dia. */
+(()=>{
+const R=Regras;
+const DIA=/^\d{4}-\d{2}-\d{2}$/;
+const lista=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
+const nome=v=>String(v??"").trim().slice(0,80);
+function somar(res){let ac=0,tot=0;for(const r of res){ac+=r.ac;tot+=r.tot}return{ac,tot,pct:tot?ac/tot*100:null}}
+const resDoAssunto=a=>a.res;
+const resDaMateria=m=>m.assuntos.flatMap(resDoAssunto);
+const resDoConcurso=c=>c.materias.flatMap(resDaMateria);
+Object.assign(R,{
+  normConcursos(v,dia=R.hoje()){ // limpa o que veio do salvamento: nunca apaga resultado válido
+    return lista(v).filter(c=>nome(c.nome)).map(c=>({id:c.id||R.uid(),nome:nome(c.nome),
+      materias:lista(c.materias).filter(m=>nome(m.nome)).map(m=>({id:m.id||R.uid(),nome:nome(m.nome),
+        assuntos:lista(m.assuntos).filter(a=>nome(a.nome)).map(a=>({id:a.id||R.uid(),nome:nome(a.nome),estudado:!!a.estudado,
+          res:lista(a.res).map(r=>({id:r.id||R.uid(),dia:DIA.test(r.dia||"")?r.dia:dia,ac:Math.max(0,Math.floor(+r.ac)||0),tot:Math.max(0,Math.floor(+r.tot)||0)}))
+            .filter(r=>r.tot>0&&r.ac<=r.tot)}))}))}));
+  },
+  resultadoOk(ac,tot){ac=+ac;tot=+tot;return Number.isInteger(ac)&&Number.isInteger(tot)&&tot>0&&ac>=0&&ac<=tot},
+  somaRes:somar,
+  pctAssunto:a=>somar(resDoAssunto(a)),
+  pctMateria:m=>somar(resDaMateria(m)),
+  pctConcurso:c=>somar(resDoConcurso(c)),
+  checklist(c){const as=c.materias.flatMap(m=>m.assuntos);return{feitos:as.filter(a=>a.estudado).length,total:as.length}},
+  evolucaoConcurso(c,materiaId=null){ // um ponto por dia com resultado: [{dia,ac,tot,pct (só do dia),acum (% de tudo até o dia)}]
+    const ms=materiaId?c.materias.filter(m=>m.id===materiaId):c.materias,res=ms.flatMap(resDaMateria).slice().sort((a,b)=>a.dia<b.dia?-1:a.dia>b.dia?1:0);
+    const out=[];let sa=0,st=0;
+    for(const r of res){sa+=r.ac;st+=r.tot;let p=out.at(-1);
+      if(!p||p.dia!==r.dia){p={dia:r.dia,ac:0,tot:0};out.push(p)}
+      p.ac+=r.ac;p.tot+=r.tot;p.pct=p.ac/p.tot*100;p.acum=sa/st*100}
+    return out;
+  },
+  corPct:p=>p==null?"#5c6577":p>=70?"#4fd18b":p>=50?"#f7c948":"#ff6b5a" // verde: 70% ou mais; amarelo: 50 a 69%; vermelho: abaixo de 50%
+});
+})();
 /* ---- src/regras/salvamento.js ---- */
 /* Salvamento: transforma o que estava guardado (de qualquer versão do esboço) no estado atual.
    Nunca apaga progresso: só completa o que falta e corrige o que veio estragado. */
@@ -744,6 +827,7 @@ R.migrar=function(d,dia=R.hoje()){ // d = o que veio do localStorage (já lido c
     tesouro:{...base.tesouro,...d.tesouro,bens:Array.isArray(d.tesouro?.bens)?d.tesouro.bens:[]}};
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};r.checkins=obj(d.checkins);r.historico=obj(d.historico); // check-ins e fotos do dia (04/12)
   r.biblioteca=Array.isArray(d.biblioteca)?d.biblioteca.filter(x=>x&&typeof x==="object"&&x.titulo).map(x=>({id:x.id||R.uid(),tipo:x.tipo==="curso"?"curso":"livro",titulo:String(x.titulo),autor:String(x.autor||""),dia:/^\d{4}-\d{2}-\d{2}$/.test(x.dia||"")?x.dia:r.criado})):[]; // livros e cursos (04/12)
+  r.concursos=R.normConcursos(d.concursos,r.criado); // concurso: matérias, assuntos, checklist e resultados (08/12)
   {const ap=obj(d.aparencia);r.aparencia={};if(typeof ap.pele==="string")r.aparencia.pele=ap.pele;if(typeof ap.traje==="string")r.aparencia.traje=ap.traje} // tom de pele e roupa do armário (05/12)
   const okA=k=>AREAS[k]?k:"int";
   const okAs=x=>{const l=[...new Set([x.area,...(Array.isArray(x.areas)?x.areas:[])].filter(k=>AREAS[k]))].slice(0,3);x.areas=l.length?l:[x.area]}; // várias áreas (04/12), a principal primeiro
@@ -2089,7 +2173,7 @@ $$("#fmo-opcoes button").forEach(b=>b.onclick=()=>marcarMora(b.dataset.m));
 $("#fmo-ok").onclick=()=>{if(!mora)return aviso("Escolha onde você mora");E.perfil.mora=mora;fechar();atualizar();aviso(mora==="propria"?"🏠 Toque no chão para andar. Vá até a borda do mapa para passear pela cidade":"🛏️ Toque no chão para andar pelo quarto. Vá até a janela para ver o mundo lá fora")};
 let atual=null;
 const naTela=id=>$("#"+id).classList.contains("on");
-function redesenhar(){desenhar();if(atual&&naTela("t-missao"))render()}
+function redesenhar(){desenhar();desenharConcurso();if(atual&&naTela("t-missao"))render()}
 function atualizar(){Regras.fotografar(E,hoje());salvar();redesenhar()} // a foto do dia alimenta o gráfico da evolução
 // escolha de área por ícones (missão e quest usam o mesmo componente)
 const opcoesArea=Object.entries(AREAS).map(([k,a])=>`<button type="button" data-area="${k}" style="--cor:${a.cor}"><span>${a.ic}</span>${a.nome.toUpperCase()}</button>`).join("");
@@ -3091,6 +3175,99 @@ $("#tour-prox").onclick=()=>irPasso(1);$("#tour-ant").onclick=()=>irPasso(-1);$(
 $("#ver-tour").onclick=e=>{e.preventDefault();tutorial()};
 addEventListener("resize",()=>tourAberto()&&posicionar());
 
+/* ========== concurso: matérias, assuntos, checklist, % de acerto e gráficos (pedido de 08/12, concurso do IBGE) ========== */
+let ccGraf="mat",ccEvo="",ccNomeAcao=null,ccRes=null;
+const concursos=()=>(E.concursos=Array.isArray(E.concursos)?E.concursos:[]);
+const ccAtual=()=>{const l=concursos();return l.find(c=>c.id===E.ccSel)||l[0]||null};
+const pctTxt=p=>p==null?"—":Math.round(p)+"%";
+const corP=p=>Regras.corPct(p);
+const ccAchar=(c,ids)=>{const [mi,ai,ri]=String(ids).split("|"),m=c.materias.find(x=>x.id===mi),a=m&&ai?m.assuntos.find(x=>x.id===ai):null;return{m,a,r:a&&ri?a.res.find(x=>x.id===ri):null}};
+const barraCC=(nome,s,sub="")=>`<div class="cc-bar"><span class="nm" title="${esc(nome)}">${esc(nome)}${sub?`<small>${esc(sub)}</small>`:""}</span><span class="tr"><i style="width:${s.pct??0}%;background:${corP(s.pct)}"></i></span><b style="color:${corP(s.pct)}">${pctTxt(s.pct)}</b></div>`;
+function desenharConcurso(){
+  const c=ccAtual(),card=$("#card-concurso");
+  if(!c)card.innerHTML=`<div class="ic">📚</div><div style="flex:1"><div class="t">CONCURSO</div><div class="s">Porcentagem de acerto por matéria e assunto, com checklist e gráfico</div></div>`;
+  else{const s=Regras.pctConcurso(c),k=Regras.checklist(c);
+    card.innerHTML=`<div class="ic">📚</div><div style="flex:1"><div class="t">CONCURSO · ${esc(c.nome.toUpperCase())}</div>
+      <div class="s">Acerto ${pctTxt(s.pct)}${s.tot?` (${s.ac} de ${s.tot})`:""} · ${k.feitos} de ${k.total} assuntos estudados</div><div class="prog"><i style="width:${s.pct??0}%;background:${corP(s.pct)}"></i></div></div>`}
+  $("#cc-lista").innerHTML=concursos().map(x=>`<button type="button" data-cc-sel="${x.id}" class="${c&&x.id===c.id?"on":""}">${esc(x.nome)}</button>`).join("")+`<button type="button" data-cc-novo>+ CONCURSO</button>`;
+  if(!c){$("#cc-corpo").innerHTML=`<p class="nota">Comece criando o concurso (ex.: IBGE). Depois cadastre as matérias e os assuntos.</p>`;return}
+  const s=Regras.pctConcurso(c),k=Regras.checklist(c);
+  // gráfico de barras: por matéria ou por assunto
+  const barras=ccGraf==="mat"?c.materias.map(m=>barraCC(m.nome,Regras.pctMateria(m))):c.materias.flatMap(m=>m.assuntos.map(a=>barraCC(a.nome,Regras.pctAssunto(a),m.nome)));
+  // evolução: % de cada dia (linha cheia) e % acumulada (tracejada)
+  if(ccEvo&&!c.materias.some(m=>m.id===ccEvo))ccEvo="";
+  const ev=Regras.evolucaoConcurso(c,ccEvo||null),X=i=>ev.length===1?150:8+i/(ev.length-1)*284,Y=p=>104-p*.96;
+  const linha=(campo,extra)=>`<polyline points="${ev.map((p,i)=>`${X(i).toFixed(1)},${Y(p[campo]).toFixed(1)}`).join(" ")}" fill="none" ${extra} stroke-linejoin="round"/>`;
+  const svg=ev.length?`<line x1="0" x2="300" y1="${Y(70)}" y2="${Y(70)}" stroke="#ffffff44" stroke-dasharray="4 4"/><text x="296" y="${Y(70)-3}" fill="#9aa6c8" font-size="8" text-anchor="end">70%</text>
+    ${linha("acum",'stroke="#9aa6c8" stroke-width="1.5" stroke-dasharray="3 3"')}${linha("pct",'stroke="#5ab0ff" stroke-width="2.5"')}
+    ${ev.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.pct).toFixed(1)}" r="3.5" fill="${corP(p.pct)}"><title>${dataBR(p.dia)}: ${p.ac} de ${p.tot} (${pctTxt(p.pct)})</title></circle>`).join("")}`:"";
+  const evTxt=!ev.length?"Registre um resultado para o gráfico começar.":ev.length===1?`${dataBR(ev[0].dia)}: ${pctTxt(ev[0].pct)}. A linha aparece a partir do 2º dia com resultado.`
+    :`Primeiro dia (${dataBR(ev[0].dia)}): ${pctTxt(ev[0].pct)} → último (${dataBR(ev.at(-1).dia)}): ${pctTxt(ev.at(-1).pct)}. Linha azul: % do dia · tracejada: % acumulada.`;
+  // histórico (mais novo primeiro)
+  const hist=c.materias.flatMap(m=>m.assuntos.flatMap(a=>a.res.map((r,i)=>({m,a,r,i})))).sort((x,y)=>x.r.dia<y.r.dia?1:x.r.dia>y.r.dia?-1:y.i-x.i).slice(0,30);
+  $("#cc-corpo").innerHTML=`
+    <div class="missao" style="cursor:default"><div class="ic">🎯</div><div style="flex:1"><div class="t">${esc(c.nome.toUpperCase())} <button class="lapis" data-cc-ed-conc title="Mudar o nome">✏️</button></div>
+      <div class="s">Acerto geral: <b style="color:${corP(s.pct)}">${pctTxt(s.pct)}</b>${s.tot?` (${s.ac} de ${s.tot} questões)`:""}</div>
+      <div class="s">Checklist: ${k.feitos} de ${k.total} assuntos estudados</div><div class="prog"><i style="width:${k.total?k.feitos/k.total*100:0}%;background:#4fd18b"></i></div></div></div>
+    <div class="equil"><b>📊 PORCENTAGEM DE ACERTO</b>
+      <div class="chips" style="margin-top:8px"><button type="button" data-cc-graf="mat" class="${ccGraf==="mat"?"on":""}">POR MATÉRIA</button><button type="button" data-cc-graf="ass" class="${ccGraf==="ass"?"on":""}">POR ASSUNTO</button></div>
+      ${barras.join("")||`<p>Cadastre uma matéria para ver as barras.</p>`}
+      <p style="margin:6px 0 0">Verde: 70% ou mais · amarelo: 50 a 69% · vermelho: abaixo de 50%. A linha tracejada marca 70%.</p></div>
+    <div class="equil"><b>📈 EVOLUÇÃO</b>
+      <div class="chips" style="margin-top:8px"><button type="button" data-cc-evo="" class="${!ccEvo?"on":""}">TUDO</button>${c.materias.map(m=>`<button type="button" data-cc-evo="${m.id}" class="${ccEvo===m.id?"on":""}">${esc(m.nome)}</button>`).join("")}</div>
+      <svg id="cc-evo" viewBox="0 0 300 110">${svg}</svg><p style="margin:4px 0 0">${evTxt}</p></div>
+    <h2>MATÉRIAS <button class="btn" data-cc-nova-mat>+ MATÉRIA</button></h2>
+    ${c.materias.map(m=>{const sm=Regras.pctMateria(m);return`<div class="cc-mat"><div class="cc-mat-top"><div style="flex:1;min-width:0"><div class="t">${esc(m.nome)} <b class="cc-pct" style="color:${corP(sm.pct)}">${pctTxt(sm.pct)}</b></div>
+      <div class="s">${sm.tot?`${sm.ac} de ${sm.tot} questões`:"sem resultado"} · ${m.assuntos.filter(a=>a.estudado).length} de ${m.assuntos.length} estudados</div></div>
+      <button class="lapis" data-cc-ed-mat="${m.id}" title="Mudar o nome ou apagar">✏️</button><button class="btn sec" data-cc-novo-ass="${m.id}">+ ASSUNTO</button></div>
+      ${m.assuntos.map(a=>{const sa=Regras.pctAssunto(a),id=m.id+"|"+a.id;return`<div class="cc-ass"><button class="cc-chk${a.estudado?" on":""}" data-cc-chk="${id}" title="${a.estudado?"Estudado":"Não estudado"}">${a.estudado?"✓":""}</button>
+        <div style="flex:1;min-width:0"><div class="t" style="font-size:13px">${esc(a.nome)}</div><div class="s">${sa.tot?`${sa.ac} de ${sa.tot} · ${a.res.length} ${a.res.length===1?"registro":"registros"}`:a.estudado?"estudado · sem resultado":"não estudado"}</div></div>
+        <b class="cc-pct" style="color:${corP(sa.pct)}">${pctTxt(sa.pct)}</b><button class="lapis" data-cc-ed-ass="${id}" title="Mudar o nome ou apagar">✏️</button><button class="btn" data-cc-res="${id}">+ ACERTOS</button></div>`}).join("")
+        ||`<p class="nota" style="margin:6px 0 2px;text-align:left">Nenhum assunto ainda. Ex.: Conjuntos, Porcentagem.</p>`}</div>`}).join("")
+      ||`<p class="nota">Nenhuma matéria ainda. Ex.: Matemática, Português.</p>`}
+    <h2>HISTÓRICO</h2>
+    ${hist.map(({m,a,r})=>`<div class="cc-hist"><span class="s" style="min-width:62px">${dataBR(r.dia)}</span><span style="flex:1;min-width:0">${esc(m.nome)} › ${esc(a.nome)}</span>
+      <b>${r.ac}/${r.tot}</b><b class="cc-pct" style="color:${corP(r.ac/r.tot*100)}">${pctTxt(r.ac/r.tot*100)}</b><button class="lapis" data-cc-del="${m.id}|${a.id}|${r.id}" title="Apagar este registro">🗑️</button></div>`).join("")
+      ||`<p class="nota" style="margin-top:4px">Nenhum resultado ainda.</p>`}
+    <p class="nota">Toque no quadradinho para marcar o assunto como estudado.</p>`;
+}
+function ccSalvo(){salvar();desenharConcurso()}
+function formNome(titulo,label,ph,valor,salvarFn,apagar=null){ // apagar: {msg, fn}
+  $("#fcn-titulo").textContent=titulo;$("#fcn-label").textContent=label;$("#fcn-nome").placeholder=ph;$("#fcn-nome").value=valor||"";
+  $("#fcn-apagar").style.display=apagar?"":"none";ccNomeAcao={salvarFn,apagar};abrirModal("#f-cc-nome","#fcn-nome")}
+$("#fcn-ok").onclick=()=>{const v=$("#fcn-nome").value.trim().slice(0,80);if(!v)return aviso("Escreva um nome");ccNomeAcao.salvarFn(v);fechar();ccSalvo()};
+$("#fcn-apagar").onclick=()=>{const ap=ccNomeAcao.apagar;if(!ap||!confirm(ap.msg))return;ap.fn();fechar();ccSalvo()};
+function formRes(m,a){ccRes={m,a};$("#fcr-onde").textContent=`${m.nome} › ${a.nome}`;$("#fcr-ac").value="";$("#fcr-tot").value="10";$("#fcr-dia").value=hoje();previaRes();abrirModal("#f-cc-res","#fcr-ac")}
+function previaRes(){const acS=$("#fcr-ac").value.trim(),ac=+acS,tot=+$("#fcr-tot").value,ok=acS!==""&&Regras.resultadoOk(ac,tot);
+  $("#fcr-previa").innerHTML=ok?`<span style="color:${corP(ac/tot*100)}">${ac} de ${tot} = ${pctTxt(ac/tot*100)} de acerto</span>`:acS!==""&&ac>tot?`<span style="color:#ff6b5a">Os acertos passam do total</span>`:"";
+  $$("#fcr-tots button").forEach(b=>b.classList.toggle("on",b.dataset.t===$("#fcr-tot").value.trim()))}
+$("#fcr-ac").addEventListener("input",previaRes);$("#fcr-tot").addEventListener("input",previaRes);
+$$("#fcr-tots button").forEach(b=>b.onclick=()=>{$("#fcr-tot").value=b.dataset.t;previaRes()});
+$("#fcr-ok").onclick=()=>{const acS=$("#fcr-ac").value.trim(),ac=+acS,tot=+$("#fcr-tot").value,d=$("#fcr-dia").value,dia=/^\d{4}-\d{2}-\d{2}$/.test(d)?d:hoje();
+  if(acS===""||!Regras.resultadoOk(ac,tot))return aviso(tot>0&&ac>tot?"Os acertos não podem passar do total":"Informe quantas acertou e de quantas questões");
+  const {a}=ccRes;a.res.push({id:uid(),dia,ac,tot});a.estudado=true;fechar();ccSalvo();aviso(`✅ ${a.nome}: ${ac} de ${tot} = ${pctTxt(ac/tot*100)}`)};
+$("#t-concurso").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,c=ccAtual();
+  if("ccNovo" in d)return formNome("NOVO CONCURSO","Nome do concurso","Ex.: IBGE","",v=>{const n={id:uid(),nome:v,materias:[]};concursos().push(n);E.ccSel=n.id});
+  if(d.ccSel!=null){E.ccSel=d.ccSel;ccEvo="";return ccSalvo()}
+  if(!c)return;
+  if(d.ccGraf){ccGraf=d.ccGraf;return desenharConcurso()}
+  if(d.ccEvo!=null){ccEvo=d.ccEvo;return desenharConcurso()}
+  if("ccEdConc" in d)return formNome("EDITAR CONCURSO","Nome do concurso","Ex.: IBGE",c.nome,v=>c.nome=v,
+    {msg:`Apagar o concurso "${c.nome}" com todas as matérias, assuntos e resultados? Não tem volta.`,fn:()=>{E.concursos=concursos().filter(x=>x!==c);delete E.ccSel}});
+  if("ccNovaMat" in d)return formNome("NOVA MATÉRIA","Nome da matéria","Ex.: Matemática","",v=>c.materias.push({id:uid(),nome:v,assuntos:[]}));
+  const {m,a,r}=ccAchar(c,d.ccEdMat||d.ccNovoAss||d.ccChk||d.ccEdAss||d.ccRes||d.ccDel||"");if(!m)return;
+  if(d.ccEdMat)return formNome("EDITAR MATÉRIA","Nome da matéria","Ex.: Matemática",m.nome,v=>m.nome=v,
+    {msg:`Apagar a matéria "${m.nome}" com os assuntos e resultados dela? Não tem volta.`,fn:()=>c.materias=c.materias.filter(x=>x!==m)});
+  if(d.ccNovoAss)return formNome("NOVO ASSUNTO",`Assunto de ${m.nome}`,"Ex.: Conjuntos","",v=>m.assuntos.push({id:uid(),nome:v,estudado:false,res:[]}));
+  if(!a)return;
+  if(d.ccChk){a.estudado=!a.estudado;return ccSalvo()}
+  if(d.ccEdAss)return formNome("EDITAR ASSUNTO",`Assunto de ${m.nome}`,"Ex.: Conjuntos",a.nome,v=>a.nome=v,
+    {msg:`Apagar o assunto "${a.nome}" com os resultados dele? Não tem volta.`,fn:()=>m.assuntos=m.assuntos.filter(x=>x!==a)});
+  if(d.ccRes)return formRes(m,a);
+  if(d.ccDel&&r&&confirm(`Apagar o registro ${r.ac} de ${r.tot} (${dataBR(r.dia)}) de ${a.nome}?`)){a.res=a.res.filter(x=>x!==r);ccSalvo()}
+});
+$("#card-concurso").onclick=()=>{desenharConcurso();tela("t-concurso");dica("concurso","💡 Crie o concurso, cadastre as matérias e os assuntos, e depois de resolver questões toque em + ACERTOS (ex.: 7 de 10).")};
+
 /* ========== teclado, janelas e sincronização ========== */
 document.addEventListener("keydown",e=>{
   if(tourAberto()){if(e.key==="Escape")fimTour();else if(e.key==="ArrowRight")irPasso(1);else if(e.key==="ArrowLeft")irPasso(-1);return}
@@ -3103,7 +3280,7 @@ addEventListener("storage",e=>{if(e.key!==CHAVE)return;E=carregar();atual=atual&
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)redesenhar()}); // virou o dia com o app aberto: "FEITO HOJE" libera
 
 if(E.perfil){Regras.fotografar(E,hoje());salvar()} // a foto de hoje entra antes de desenhar o gráfico
-desenhar();irInicio();setTimeout(verLembrete,1500);
+desenhar();desenharConcurso();irInicio();setTimeout(verLembrete,1500);
 </script>
 </body>
 </html>
