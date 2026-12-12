@@ -21,7 +21,7 @@
   .quem{font-size:12px;color:var(--mut)}
   .nivel{font-family:Silkscreen;font-size:11px;background:var(--card);padding:6px 9px;border-radius:8px;color:var(--ouro);white-space:nowrap}
   #lofi{margin-bottom:10px}#lofi-player{height:200px;border-radius:12px;overflow:hidden;background:#000}#lofi-player:empty{display:none}#lofi-player iframe{width:100%;height:100%;border:0;display:block}
-  .lofi-linha{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding-top:6px}.lofi-linha a{color:var(--mut)}.lofi-linha button{font-family:Silkscreen;font-size:11px;color:var(--ouro);background:var(--card);border:0;border-radius:8px;padding:9px 11px;cursor:pointer}
+  .lofi-linha{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding-top:6px}.lofi-linha a,.lofi-linha span{color:var(--mut);min-width:0;overflow-wrap:anywhere}.lofi-linha button{flex:none}.lofi-linha button{font-family:Silkscreen;font-size:11px;color:var(--ouro);background:var(--card);border:0;border-radius:8px;padding:9px 11px;cursor:pointer}
   .tela{display:none;padding:0 16px 90px}.tela.on{display:block}
   .cena{position:relative;height:290px;border-radius:16px;overflow:hidden;background:linear-gradient(#6fa8dc,#a7d3f2 62%,#7cc36a 62%,#5aa84e);margin-bottom:10px}
   .cena svg{position:absolute;inset:0;width:100%;height:100%}
@@ -321,10 +321,12 @@
         </g>
       </svg>
     </div>
-    <!-- lo-fi do jogo: player oficial do YouTube, à vista e sem copiar o áudio -->
+    <!-- música do jogo: arquivo do próprio aparelho (só som) ou, sem ele, o player oficial do YouTube à vista -->
     <div id="lofi">
       <div id="lofi-player"></div>
-      <div class="lofi-linha"><a href="https://www.youtube.com/watch?v=6me17gGZYRg" target="_blank" rel="noopener">🍂 Autumn Chill · YouTube</a><button type="button" id="lofi-btn">⏹ DESLIGAR</button></div>
+      <div class="lofi-linha"><a id="lofi-link" href="https://www.youtube.com/watch?v=6me17gGZYRg" target="_blank" rel="noopener">🍂 Autumn Chill · YouTube</a><span id="lofi-nome" style="display:none"></span><button type="button" id="lofi-btn">⏹ DESLIGAR</button></div>
+      <div class="lofi-linha"><span id="lofi-dica">Só som, sem vídeo: a música fica guardada neste aparelho.</span><button type="button" id="lofi-escolher">🎵 ESCOLHER MÚSICA</button><button type="button" id="lofi-tirar" style="display:none">🗑️ TIRAR</button></div>
+      <input type="file" id="lofi-arq" accept="audio/*,.mp3,.m4a,.wav,.ogg" style="display:none">
     </div>
 
     <p class="motivo" id="motivo"></p>
@@ -2348,19 +2350,33 @@ function pontos(){return Regras.pontos(E)} // quests + acontecimentos − sonhos
 const progM=m=>Regras.progM(E,m); // quests e/ou valor do sonho
 const feitaHoje=q=>Regras.feitaHoje(q,hoje());
 const TELAS_SEM_MENU=["t-aviso","t-perfil","t-modo","t-niveis"];
-/* Lo-fi do jogo (pedido do dono, 12/12): Autumn Chill no player oficial do YouTube, à vista na tela de início.
-   Tenta tocar ao abrir; se o navegador bloquear, começa no primeiro toque. Pausa fora do início e volta ao retornar.
-   Fica salvo em "metas-sem-lofi" quando a pessoa desliga. */
+/* Música do jogo (pedido do dono, 12/12). Se a pessoa escolheu um arquivo do aparelho, toca só o som, em todas as telas: o arquivo fica
+   no IndexedDB deste aparelho e nunca é enviado nem publicado. Sem arquivo, toca o Autumn Chill no player oficial do YouTube, à vista na
+   tela de início (pausa fora dela). Tenta tocar ao abrir; se o navegador bloquear, começa no primeiro toque. "metas-sem-lofi" = desligada. */
 const Lofi=(()=>{
   const ID="6me17gGZYRg",web=location.protocol.startsWith("http"); // aberto como arquivo, o YouTube recusa o player
-  const ligado=()=>web&&!localStorage.getItem("metas-sem-lofi"),quadro=()=>$("#lofi-player").firstChild;
-  let pausado=false;
+  const quer=()=>!localStorage.getItem("metas-sem-lofi"),quadro=()=>$("#lofi-player").firstChild;
+  const som=new Audio();som.loop=true;
+  let nome=null,pronto=false,pausado=false,liberado=false;
+  const ligado=()=>quer()&&(!!nome||web);
+  const banco=(modo,fn)=>new Promise((ok,erro)=>{const a=indexedDB.open("metas-musica",1);a.onupgradeneeded=()=>a.result.createObjectStore("m");a.onerror=()=>erro(a.error);
+    a.onsuccess=()=>{const t=a.result.transaction("m",modo),p=fn(t.objectStore("m"));t.oncomplete=()=>{a.result.close();ok(p.result)};t.onabort=t.onerror=()=>{a.result.close();erro(t.error)}}});
   const mandar=f=>{const q=quadro();if(q)q.contentWindow.postMessage(JSON.stringify({event:"command",func:f,args:[]}),"https://www.youtube-nocookie.com")};
+  const guardarPonto=()=>{if(nome&&som.currentTime)localStorage.setItem("metas-musica-ponto",Math.floor(som.currentTime))};
+  function carregarSom(m){ // m = {nome,tipo,dados}
+    if(som.src)URL.revokeObjectURL(som.src);nome=m?m.nome:null;
+    if(!m){som.pause();som.removeAttribute("src");som.load();return}
+    som.src=URL.createObjectURL(new Blob([m.dados],{type:m.tipo||"audio/mpeg"}));
+    const p=+localStorage.getItem("metas-musica-ponto")||0;som.addEventListener("loadedmetadata",()=>{if(p<som.duration-5)som.currentTime=p},{once:true})}
   function conferir(){
-    const noInicio=$("#t-inicio").classList.contains("on");
-    $("#lofi-btn").textContent=ligado()?"⏹ DESLIGAR":"▶ LIGAR";$("#lofi-btn").style.display=web?"":"none";
-    if(!ligado()){$("#lofi-player").replaceChildren();return}
-    if(!noInicio){if(quadro()&&!pausado){pausado=true;mandar("pauseVideo")}return}
+    if(!pronto)return;
+    $("#lofi-btn").textContent=quer()?"⏹ DESLIGAR":"▶ LIGAR";$("#lofi-btn").style.display=nome||web?"":"none";
+    $("#lofi-link").style.display=nome?"none":"";$("#lofi-nome").style.display=nome?"":"none";$("#lofi-nome").textContent=nome?`🎵 ${nome}`:"";
+    $("#lofi-escolher").textContent=nome?"🎵 TROCAR":"🎵 ESCOLHER MÚSICA";$("#lofi-tirar").style.display=nome?"":"none";$("#lofi-dica").style.display=nome?"none":"";
+    if(nome||!ligado())$("#lofi-player").replaceChildren();
+    if(nome){if(quer()&&!document.hidden){if(som.paused)som.play().catch(()=>{})}else som.pause();return} // bloqueado: o próximo toque tenta de novo
+    if(!ligado())return;
+    if(!$("#t-inicio").classList.contains("on")){if(quadro()&&!pausado){pausado=true;mandar("pauseVideo")}return}
     if(quadro()){if(pausado){pausado=false;mandar("playVideo")}return}
     const f=document.createElement("iframe");pausado=false;
     f.src=`https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${ID}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
@@ -2368,9 +2384,27 @@ const Lofi=(()=>{
     $("#lofi-player").append(f);
   }
   function ligar(sim){if(sim)localStorage.removeItem("metas-sem-lofi");else localStorage.setItem("metas-sem-lofi","1");conferir()}
-  let liberado=false;
-  document.addEventListener("click",()=>{if(liberado||!quadro())return;liberado=true;if(!pausado)mandar("playVideo")}); // o celular só libera som depois de um toque
-  $("#lofi-btn").onclick=()=>ligar(!ligado());
+  async function escolher(arq){
+    if(!arq)return;
+    if(!/^(audio|video)\//.test(arq.type)&&!/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(arq.name))return aviso("Escolha um arquivo de música (MP3, M4A, WAV)");
+    const m={nome:arq.name.replace(/\.[^.]+$/,"").normalize("NFKC"),tipo:arq.type,dados:await arq.arrayBuffer()};
+    localStorage.removeItem("metas-musica-ponto");carregarSom(m);ligar(true);
+    try{await banco("readwrite",b=>b.put(m,"atual"));navigator.storage?.persist?.().catch(()=>{});aviso("🎵 Música guardada neste aparelho")}
+    catch{aviso("⚠️ Toca agora, mas não coube guardar: na próxima vez, escolha de novo")}
+  }
+  async function tirar(){if(!confirm("Tirar a música guardada neste aparelho?"))return;
+    try{await banco("readwrite",b=>b.delete("atual"))}catch{return aviso("⚠️ Não consegui tirar a música")}
+    localStorage.removeItem("metas-musica-ponto");carregarSom(null);conferir()}
+  banco("readonly",b=>b.get("atual")).then(m=>{if(m&&!nome)carregarSom(m)}).catch(()=>{}).finally(()=>{pronto=true;conferir()});
+  som.onerror=()=>{if(nome)aviso("⚠️ Este aparelho não conseguiu tocar essa música")};
+  document.addEventListener("click",()=>{ // o celular só libera som depois de um toque
+    if(nome){if(quer()&&som.paused)som.play().catch(()=>{});return}
+    if(liberado||!quadro())return;liberado=true;if(!pausado)mandar("playVideo")});
+  document.addEventListener("visibilitychange",()=>{if(nome){if(document.hidden)guardarPonto();conferir()}});
+  addEventListener("pagehide",guardarPonto);
+  $("#lofi-btn").onclick=()=>{guardarPonto();ligar(!quer())};
+  $("#lofi-escolher").onclick=()=>$("#lofi-arq").click();$("#lofi-tirar").onclick=tirar;
+  $("#lofi-arq").onchange=e=>{const a=e.target.files[0];escolher(a).catch(()=>aviso("⚠️ Não consegui abrir esse arquivo"));e.target.value=""};
   return{conferir,ligar,ligado};
 })();
 function tela(id){$$(".tela").forEach(t=>t.classList.toggle("on",t.id===id));$("nav").style.display=TELAS_SEM_MENU.includes(id)?"none":"";scrollTo(0,0);Lofi.conferir()}
